@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kanban Task Manager</title>
+  <style>
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --muted:#94a3b8;
+      --glass: rgba(255,255,255,0.03);
+      --accent-1: linear-gradient(135deg,#6ee7b7,#3b82f6);
+      --accent-2: linear-gradient(135deg,#f97316,#f43f5e);
+      --accent-3: linear-gradient(135deg,#a78bfa,#60a5fa);
+      --radius:14px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;color:#e6eef8;background:radial-gradient(1200px 600px at 10% 10%, rgba(99,102,241,0.08), transparent), linear-gradient(180deg,#071127 0%, #041025 100%);}
+
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 28px}
+    .brand{display:flex;align-items:center;gap:14px}
+    .logo{height:48px;width:48px;border-radius:12px;background:var(--accent-1);display:flex;align-items:center;justify-content:center;color:#05212b;font-weight:700;box-shadow:0 6px 18px rgba(59,130,246,0.18)}
+    h1{font-size:18px;margin:0}
+    .controls{display:flex;gap:10px;align-items:center}
+    .btn{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:8px 12px;border-radius:10px;color:var(--muted);cursor:pointer;backdrop-filter: blur(6px);transition:all .18s}
+    .btn:hover{transform:translateY(-3px);color:#fff}
+    .primary{background:var(--accent-1);color:#04202a;border:none;box-shadow:0 6px 18px rgba(59,130,246,0.18)}
+
+    main{padding:12px 28px}
+    .board{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+    .column{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:12px;border-radius:var(--radius);min-height:380px;display:flex;flex-direction:column;gap:12px;box-shadow:0 6px 30px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+    .column-header{display:flex;align-items:center;justify-content:space-between}
+    .col-title{display:flex;align-items:center;gap:8px}
+    .count{background:rgba(255,255,255,0.04);padding:6px 8px;border-radius:10px;font-size:13px;color:var(--muted)}
+    .task-list{display:flex;flex-direction:column;gap:12px;min-height:140px}
+
+    .task{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.006));padding:12px;border-radius:12px;cursor:grab;border:1px solid rgba(255,255,255,0.03);transition:transform .15s, box-shadow .15s;box-shadow:0 6px 18px rgba(2,6,23,0.5)}
+    .task:active{cursor:grabbing}
+    .task:hover{transform:translateY(-6px);box-shadow:0 12px 28px rgba(2,6,23,0.6)}
+    .task .title{font-weight:600;margin-bottom:6px}
+    .task .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .label{padding:6px 8px;border-radius:999px;font-size:12px;color:#04202a;font-weight:600}
+
+    /* built-in label colors */
+    .lbl-green{background:linear-gradient(90deg,#bbf7d0,#86efac)}
+    .lbl-orange{background:linear-gradient(90deg,#fed7aa,#fb923c)}
+    .lbl-blue{background:linear-gradient(90deg,#bfdbfe,#60a5fa)}
+    .lbl-purple{background:linear-gradient(90deg,#e9d5ff,#c084fc)}
+
+    .task .meta-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+    .small{font-size:12px;color:var(--muted)}
+
+    .add-card{display:flex;gap:8px}
+    input[type=text], textarea, select{width:100%;padding:8px;border-radius:10px;background:#071227;border:1px solid rgba(255,255,255,0.03);color:#eaf2ff}
+    textarea{min-height:70px;resize:vertical}
+
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:none;align-items:center;justify-content:center;padding:20px}
+    .modal{background:linear-gradient(180deg,#071227,#071a2b);padding:18px;border-radius:16px;max-width:680px;width:100%;box-shadow:0 20px 60px rgba(2,6,23,0.8);border:1px solid rgba(255,255,255,0.03)}
+    .modal h2{margin-top:0}
+    .row{display:flex;gap:10px}
+    .row > *{flex:1}
+    .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+
+    /* drag over state */
+    .column.dragover{outline:3px dashed rgba(99,102,241,0.28);outline-offset:6px}
+
+    /* responsive */
+    @media (max-width:900px){.board{grid-template-columns:repeat(1,1fr)}header{padding:12px}main{padding:12px}}
+
+    /* micro animations */
+    .pulse{animation:pulse 2s infinite}
+    @keyframes pulse{0%{transform:translateY(0)}50%{transform:translateY(-4px)}100%{transform:translateY(0)}}
+
+    footer{padding:18px 28px;color:var(--muted);font-size:13px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">KT</div>
+      <div>
+        <h1>Kanban Task Manager</h1>
+        <div class="small">Animated, drag & drop, labels & CRUD — built with vanilla JS</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="importBtn">Import</button>
+      <button class="btn" id="exportBtn">Export</button>
+      <button class="btn primary" id="newTaskBtn">+ New Task</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="board" id="board">
+      <div class="column" data-column="todo">
+        <div class="column-header">
+          <div class="col-title"><strong>To Do</strong></div>
+          <div class="count" id="count-todo">0</div>
+        </div>
+        <div class="task-list" data-list="todo"></div>
+      </div>
+
+      <div class="column" data-column="doing">
+        <div class="column-header">
+          <div class="col-title"><strong>Doing</strong></div>
+          <div class="count" id="count-doing">0</div>
+        </div>
+        <div class="task-list" data-list="doing"></div>
+      </div>
+
+      <div class="column" data-column="done">
+        <div class="column-header">
+          <div class="col-title"><strong>Done</strong></div>
+          <div class="count" id="count-done">0</div>
+        </div>
+        <div class="task-list" data-list="done"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Tip: Drag a card to move it between columns. Double-click a card title to quick-edit.</footer>
+
+  <!-- Modal for Add / Edit -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h2 id="modalTitle">New Task</h2>
+      <div style="display:flex;gap:12px;margin-top:8px">
+        <div style="flex:2">
+          <label class="small">Title</label>
+          <input id="taskTitle" type="text" placeholder="Quick task title" />
+        </div>
+        <div style="flex:1">
+          <label class="small">Column</label>
+          <select id="taskColumn">
+            <option value="todo">To Do</option>
+            <option value="doing">Doing</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <label class="small">Description</label>
+        <textarea id="taskDesc" placeholder="Optional details..."></textarea>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:10px;align-items:center">
+        <div style="flex:1">
+          <label class="small">Label</label>
+          <select id="taskLabel">
+            <option value="green">Planning</option>
+            <option value="orange">Urgent</option>
+            <option value="blue">Feature</option>
+            <option value="purple">Research</option>
+          </select>
+        </div>
+        <div style="width:120px">
+          <label class="small">Due</label>
+          <input id="taskDue" type="date" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="cancelBtn">Cancel</button>
+        <button class="btn primary" id="saveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* Basic Kanban with drag/drop, CRUD, labels and localStorage */
+    const stateKey = 'kanban.tasks.v1'
+    let tasks = [] // {id,title,desc,label,column,due,created}
+    let editingId = null
+
+    // DOM refs
+    const lists = document.querySelectorAll('.task-list')
+    const counts = {todo:document.getElementById('count-todo'),doing:document.getElementById('count-doing'),done:document.getElementById('count-done')}
+    const modal = document.getElementById('modalBackdrop')
+    const modalTitle = document.getElementById('modalTitle')
+    const titleInput = document.getElementById('taskTitle')
+    const descInput = document.getElementById('taskDesc')
+    const colInput = document.getElementById('taskColumn')
+    const labelInput = document.getElementById('taskLabel')
+    const dueInput = document.getElementById('taskDue')
+
+    // load
+    load()
+    render()
+
+    // event wiring
+    document.getElementById('newTaskBtn').addEventListener('click', ()=>openModal())
+    document.getElementById('cancelBtn').addEventListener('click', closeModal)
+    document.getElementById('saveBtn').addEventListener('click', saveTask)
+    document.getElementById('exportBtn').addEventListener('click', exportData)
+    document.getElementById('importBtn').addEventListener('click', ()=>{
+      const txt = prompt('Paste exported JSON here:')
+      if(!txt) return
+      try{const imported = JSON.parse(txt); if(Array.isArray(imported)){tasks = imported; persist(); render(); alert('Imported ' + tasks.length + ' tasks.')}}catch(e){alert('Invalid JSON')}
+    })
+
+    // drag & drop handlers
+    lists.forEach(list=>{
+      list.addEventListener('dragstart', (e)=>{ e.target.classList.add('dragging') }, true)
+      list.addEventListener('dragend', (e)=>{ const el = document.querySelector('.dragging'); if(el) el.classList.remove('dragging') }, true)
+
+      list.addEventListener('dragover', e=>{
+        e.preventDefault(); const col = list.closest('.column')
+        col.classList.add('dragover')
+        const afterEl = getDragAfterElement(list, e.clientY)
+        const dragging = document.querySelector('.dragging')
+        if(afterEl == null) list.appendChild(dragging)
+        else list.insertBefore(dragging, afterEl)
+      })
+      list.addEventListener('dragleave', e=>{ const col = list.closest('.column'); col.classList.remove('dragover') })
+      list.addEventListener('drop', e=>{
+        e.preventDefault(); const col = list.closest('.column')
+        col.classList.remove('dragover')
+        // update state order and column
+        const children = Array.from(list.children)
+        const newOrderIds = children.map(c=>c.dataset.id)
+        // update each task
+        newOrderIds.forEach((id, idx)=>{
+          const t = tasks.find(x=>x.id === id)
+          if(t){ t.column = list.dataset.list }
+        })
+        persist(); render()
+      })
+    })
+
+    // helper to find element during drag
+    function getDragAfterElement(list, y){
+      const draggableElements = [...list.querySelectorAll('.task:not(.dragging)')]
+      return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect()
+        const offset = y - box.top - box.height/2
+        if(offset < 0 && offset > closest.offset){
+          return { offset: offset, element: child }
+        } else return closest
+      }, { offset: Number.NEGATIVE_INFINITY }).element
+    }
+
+    // open modal for new or edit
+    function openModal(task=null){
+      editingId = null
+      modal.style.display = 'flex'
+      if(task){
+        modalTitle.textContent = 'Edit Task'
+        titleInput.value = task.title
+        descInput.value = task.desc || ''
+        colInput.value = task.column
+        labelInput.value = task.label || 'green'
+        dueInput.value = task.due || ''
+        editingId = task.id
+      } else {
+        modalTitle.textContent = 'New Task'
+        titleInput.value = ''
+        descInput.value = ''
+        colInput.value = 'todo'
+        labelInput.value = 'green'
+        dueInput.value = ''
+      }
+    }
+    function closeModal(){ modal.style.display = 'none'; editingId=null }
+
+    function saveTask(){
+      const title = titleInput.value.trim(); if(!title){ alert('Title required'); return }
+      const payload = { title, desc:descInput.value.trim(), label:labelInput.value, column:colInput.value, due:dueInput.value }
+      if(editingId){
+        const t = tasks.find(x=>x.id===editingId)
+        Object.assign(t,payload)
+      } else {
+        const id = 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,6)
+        tasks.push({ id, created:Date.now(), ...payload })
+      }
+      persist(); render(); closeModal()
+    }
+
+    // render UI from tasks
+    function render(){
+      // clear lists
+      lists.forEach(l=>l.innerHTML='')
+      // append tasks grouped by column
+      const groups = {todo:[],doing:[],done:[]}
+      tasks.forEach(t=>{ if(!groups[t.column]) t.column='todo'; groups[t.column].push(t) })
+      Object.keys(groups).forEach(col=>{
+        groups[col].forEach(t=>{
+          const el = createTaskElement(t)
+          document.querySelector(`[data-list="${col}"]`).appendChild(el)
+        })
+        counts[col].textContent = groups[col].length
+      })
+    }
+
+    function createTaskElement(task){
+      const el = document.createElement('div')
+      el.className = 'task'
+      el.draggable = true
+      el.dataset.id = task.id
+
+      const labelClass = {
+        green: 'lbl-green', orange: 'lbl-orange', blue: 'lbl-blue', purple: 'lbl-purple'
+      }[task.label || 'green']
+
+      el.innerHTML = `
+        <div class="title">${escapeHtml(task.title)}</div>
+        <div class="meta">
+          <div class="label ${labelClass}">${escapeHtml(labelText(task.label || 'green'))}</div>
+          <div class="small">${task.due ? formatDate(task.due) : ''}</div>
+          <div class="meta-right">
+            <button class="btn" data-action="edit" title="Edit">✏️</button>
+            <button class="btn" data-action="delete" title="Delete">🗑️</button>
+          </div>
+        </div>
+      `
+
+      // events
+      el.querySelector('[data-action="edit"]').addEventListener('click', ()=>{ openModal(task) })
+      el.querySelector('[data-action="delete"]').addEventListener('click', ()=>{ if(confirm('Delete this task?')){ tasks = tasks.filter(x=>x.id!==task.id); persist(); render() } })
+
+      // double click title to quick edit inline
+      el.querySelector('.title').addEventListener('dblclick', (e)=>{
+        const t = e.target
+        t.contentEditable = true
+        t.focus()
+        document.execCommand('selectAll', false, null)
+        t.addEventListener('blur', ()=>{ t.contentEditable = false; const newTitle = t.textContent.trim(); if(newTitle){ task.title = newTitle; persist(); render() } else render() }, {once:true})
+      })
+
+      return el
+    }
+
+    // persistence
+    function persist(){ localStorage.setItem(stateKey, JSON.stringify(tasks)) }
+    function load(){ try{ const raw = localStorage.getItem(stateKey); if(raw){ tasks = JSON.parse(raw) } else {
+        // seed with demo content
+        tasks = [
+          {id:'t_demo_1',title:'Design landing hero',desc:'Create hero art and CTA',label:'blue',column:'todo',due:''},
+          {id:'t_demo_2',title:'Setup project repo',desc:'Init repo and CI',label:'green',column:'doing',due:''},
+          {id:'t_demo_3',title:'User research',desc:'Interview 5 users',label:'purple',column:'todo',due:''},
+          {id:'t_demo_4',title:'Release v0.1',desc:'Bugfix & patch',label:'orange',column:'done',due:''}
+        ]
+      }}catch(e){ console.warn('Load failed', e) }
+    }
+
+    // utilities
+    function formatDate(d){ try{ const dt = new Date(d); return dt.toLocaleDateString() }catch(e){return ''} }
+    function labelText(key){ return {green:'Planning',orange:'Urgent',blue:'Feature',purple:'Research'}[key]||key }
+    function escapeHtml(str){ return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+    // export
+    function exportData(){ const data = JSON.stringify(tasks,null,2); const w = window.open('about:blank','_blank'); w.document.write('<pre>'+escapeHtml(data)+'</pre>'); w.document.title='kanban-export.json' }
+
+    // keyboard: n => new task
+    document.addEventListener('keydown', (e)=>{ if(e.key.toLowerCase()==='n' && !modal.style.display){ openModal() } })
+
+    // close modal on backdrop click
+    modal.addEventListener('click', (e)=>{ if(e.target === modal) closeModal() })
+  </script>
+</body>
+</html>

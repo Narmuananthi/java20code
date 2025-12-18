@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Builder UI</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>/* --- Global Reset & Variables --- */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+    --dark-primary: #2c3e50; /* Sidebar background */
+    --light-bg: #ecf0f1;     /* Canvas background */
+    --accent-color: #3498db; /* Blue accent */
+    --danger-color: #e74c3c; /* Red for delete */
+    --control-color: #95a5a6; /* Light gray for controls */
+    --sidebar-text: #f0f0f0;
+    --shadow-deep: 0 5px 15px rgba(0, 0, 0, 0.2);
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--light-bg);
+}
+
+/* --- App Layout (CSS Grid) --- */
+#builder-app {
+    display: grid;
+    grid-template-columns: 280px 1fr; /* Sidebar fixed width + flexible canvas */
+    min-height: 100vh;
+}
+
+/* --- Sidebar Styling --- */
+#builder-sidebar {
+    background: var(--dark-primary);
+    color: var(--sidebar-text);
+    padding: 20px 15px;
+    box-shadow: var(--shadow-deep);
+    overflow-y: auto;
+}
+
+#builder-sidebar .header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #3f556b;
+}
+
+#builder-sidebar h2 { font-size: 1.5em; }
+#builder-sidebar h3 { 
+    margin: 20px 0 10px; 
+    color: var(--accent-color);
+    text-transform: uppercase;
+    font-size: 0.9em;
+}
+
+/* Action Buttons (Save/Style) */
+.action-btn {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 10px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+.save-btn { background-color: var(--danger-color); color: white; }
+.save-btn:hover { background-color: #c0392b; }
+.style-btn { background-color: #4a637d; color: white; }
+.style-btn:hover { background-color: #384e60; }
+
+/* Template Buttons */
+.template-btn {
+    background: var(--accent-color);
+    color: white;
+    padding: 12px;
+    margin-bottom: 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: transform 0.1s, background 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.template-btn:hover {
+    background: #2980b9;
+    transform: translateX(5px);
+}
+
+/* --- Builder Canvas (The Preview Area) --- */
+#builder-canvas {
+    padding: 40px;
+    overflow-y: auto;
+}
+
+.canvas-placeholder {
+    text-align: center;
+    padding: 80px;
+    color: var(--control-color);
+    border: 2px dashed var(--control-color);
+    margin: 50px;
+    border-radius: 10px;
+    font-size: 1.2em;
+}
+
+/* --- Portfolio Sections (Drag & Drop Items) --- */
+.portfolio-section {
+    position: relative;
+    padding: 40px;
+    margin-bottom: 30px;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    border-left: 5px solid var(--accent-color);
+    transition: border-left 0.2s, box-shadow 0.2s;
+}
+
+.portfolio-section:hover {
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+}
+
+.portfolio-section.dragging {
+    opacity: 0.4;
+    border: 2px dashed var(--danger-color);
+    background: var(--light-bg);
+}
+
+/* Section Controls & Handle */
+.section-controls {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    display: flex;
+    gap: 8px;
+}
+
+.section-controls button {
+    background: var(--danger-color);
+    color: white;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.7em;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0.8;
+}
+
+.drag-handle {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    color: var(--control-color);
+    cursor: grab;
+    font-size: 1.2em;
+}
+
+/* --- Advanced Section Layouts (Image Handling) --- */
+
+/* Hero Section Style */
+.hero-section {
+    display: flex;
+    gap: 40px;
+    align-items: center;
+}
+.hero-image-placeholder {
+    width: 150px;
+    height: 150px;
+    background-color: var(--light-bg);
+    border-radius: 50%;
+    border: 2px dashed var(--control-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.9em;
+    color: var(--dark-text);
+}
+
+/* Image Grid Section Style */
+.image-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    margin-top: 20px;
+}
+.image-placeholder {
+    padding-top: 75%; /* 4:3 Aspect Ratio (100% for 1:1) */
+    background-color: var(--light-bg);
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.image-placeholder i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.5em;
+    color: var(--control-color);
+}</style>
+</head>
+<body>
+
+    <main id="builder-app">
+        
+        <aside id="builder-sidebar">
+            <div class="header">
+                <i class="fas fa-wrench"></i>
+                <h2>Builder Grid</h2>
+            </div>
+            
+            <div class="tool-group">
+                <button id="save-btn" class="action-btn save-btn"><i class="fas fa-save"></i> Save & Export</button>
+                <button id="style-btn" class="action-btn style-btn"><i class="fas fa-palette"></i> Style Editor</button>
+            </div>
+            
+            <h3>Add Section:</h3>
+            <div id="templates-list">
+                <div class="template-btn" data-template="hero"><i class="fas fa-user-circle"></i> Hero Header</div>
+                <div class="template-btn" data-template="image-grid"><i class="fas fa-th-large"></i> Image Grid</div>
+                <div class="template-btn" data-template="projects"><i class="fas fa-project-diagram"></i> Projects</div>
+                <div class="template-btn" data-template="skills"><i class="fas fa-code"></i> Skills & Stack</div>
+                <div class="template-btn" data-template="contact"><i class="fas fa-envelope"></i> Contact Form</div>
+            </div>
+        </aside>
+
+        <section id="builder-canvas">
+            <div class="canvas-placeholder">Drag or click a template from the sidebar to start building.</div>
+            
+            </section>
+
+    </main>
+    
+    <script >
+        document.addEventListener('DOMContentLoaded', () => {
+    const canvas = document.getElementById('builder-canvas');
+    const templatesList = document.getElementById('templates-list');
+    const saveBtn = document.getElementById('save-btn');
+    const placeholder = document.querySelector('.canvas-placeholder');
+
+    // --- 1. Define Section Templates (HTML Content including Image Placeholders) ---
+    const sectionTemplates = {
+        hero: `
+            <div class="portfolio-section hero-section" data-section-type="hero" draggable="true">
+                <span class="drag-handle"><i class="fas fa-grip-lines"></i></span>
+                <div class="hero-image-placeholder" onclick="promptImageUpload(this)">
+                    <i class="fas fa-camera"></i> Click to Upload Image
+                </div>
+                <div class="hero-content">
+                    <h2>Hero Header</h2>
+                    <p contenteditable="true">A passionate designer/developer. Click here to edit this text.</p>
+                </div>
+                <div class="section-controls">
+                    <button class="remove-btn"><i class="fas fa-trash-alt"></i> Remove</button>
+                </div>
+            </div>
+        `,
+        'image-grid': `
+            <div class="portfolio-section image-grid-section" data-section-type="image-grid" draggable="true">
+                <span class="drag-handle"><i class="fas fa-grip-lines"></i></span>
+                <h3>Photo Gallery</h3>
+                <div class="image-grid">
+                    <div class="image-placeholder" onclick="promptImageUpload(this)"><i class="fas fa-plus"></i></div>
+                    <div class="image-placeholder" onclick="promptImageUpload(this)"><i class="fas fa-plus"></i></div>
+                    <div class="image-placeholder" onclick="promptImageUpload(this)"><i class="fas fa-plus"></i></div>
+                    <div class="image-placeholder" onclick="promptImageUpload(this)"><i class="fas fa-plus"></i></div>
+                </div>
+                <div class="section-controls">
+                    <button class="remove-btn"><i class="fas fa-trash-alt"></i> Remove</button>
+                </div>
+            </div>
+        `,
+        projects: `
+            <div class="portfolio-section projects-section" data-section-type="projects" draggable="true">
+                <span class="drag-handle"><i class="fas fa-grip-lines"></i></span>
+                <h3>Featured Projects</h3>
+                <div class="project-card-container" style="display: flex; gap: 20px;">
+                    <p contenteditable="true" style="flex: 1; border: 1px solid #eee; padding: 15px;">Project 1: Click to edit description.</p>
+                    <p contenteditable="true" style="flex: 1; border: 1px solid #eee; padding: 15px;">Project 2: Click to edit description.</p>
+                </div>
+                <div class="section-controls">
+                    <button class="remove-btn"><i class="fas fa-trash-alt"></i> Remove</button>
+                </div>
+            </div>
+        `,
+        skills: `
+            <div class="portfolio-section skills-section" data-section-type="skills" draggable="true">
+                <span class="drag-handle"><i class="fas fa-grip-lines"></i></span>
+                <h3>Skills & Expertise</h3>
+                <p contenteditable="true">HTML5, CSS3 (Sass), JavaScript (React), UX/UI Design</p>
+                <div class="section-controls">
+                    <button class="remove-btn"><i class="fas fa-trash-alt"></i> Remove</button>
+                </div>
+            </div>
+        `,
+        contact: `
+            <div class="portfolio-section contact-section" data-section-type="contact" draggable="true">
+                <span class="drag-handle"><i class="fas fa-grip-lines"></i></span>
+                <h3>Get In Touch</h3>
+                <p>Email: example@email.com</p>
+                <div class="section-controls">
+                    <button class="remove-btn"><i class="fas fa-trash-alt"></i> Remove</button>
+                </div>
+            </div>
+        `
+    };
+    
+    // --- 2. Image Upload Simulation (Advanced Interaction) ---
+    // Note: In a real environment, this would handle file uploads and image storage.
+    window.promptImageUpload = function(element) {
+        const url = prompt("Enter Image URL for upload simulation:");
+        if (url) {
+            if (element.classList.contains('hero-image-placeholder')) {
+                // For circular hero image
+                element.style.backgroundImage = `url('${url}')`;
+                element.style.backgroundSize = 'cover';
+                element.innerHTML = ''; // Clear placeholder text
+            } else if (element.classList.contains('image-placeholder')) {
+                // For grid image placeholder
+                element.style.backgroundImage = `url('${url}')`;
+                element.style.backgroundSize = 'cover';
+                element.innerHTML = ''; // Clear the plus icon
+                element.style.paddingTop = '0'; // Remove aspect ratio padding if image is set
+            }
+            alert("Image added (URL only). Use Save/Export to see the output HTML structure.");
+        }
+    }
+
+    // --- 3. ADD & REMOVE Functionality ---
+
+    // Event delegation for adding sections from the sidebar
+    templatesList.addEventListener('click', (e) => {
+        const targetBtn = e.target.closest('.template-btn');
+        if (targetBtn) {
+            const templateKey = targetBtn.dataset.template;
+            const newSectionDiv = document.createElement('div');
+            newSectionDiv.innerHTML = sectionTemplates[templateKey].trim();
+            const sectionElement = newSectionDiv.firstElementChild;
+            
+            canvas.appendChild(sectionElement);
+            
+            // Hide placeholder
+            if (canvas.children.length > 1) { 
+                placeholder.style.display = 'none';
+            }
+        }
+    });
+
+    // Event delegation for removing sections
+    canvas.addEventListener('click', (e) => {
+        if (e.target.closest('.remove-btn')) {
+            e.target.closest('.portfolio-section').remove();
+            
+            // Show placeholder if all sections are removed
+            if (canvas.querySelectorAll('.portfolio-section').length === 0) {
+                placeholder.style.display = 'block';
+            }
+        }
+    });
+
+    // --- 4. DRAG & DROP Reordering (Advanced Logic) ---
+
+    let draggedItem = null;
+
+    canvas.addEventListener('dragstart', (e) => {
+        const target = e.target.closest('.portfolio-section');
+        if (target) {
+            draggedItem = target;
+            e.dataTransfer.setData('text/plain', target.dataset.sectionType);
+            
+            setTimeout(() => {
+                target.classList.add('dragging');
+            }, 0);
+        }
+    });
+
+    canvas.addEventListener('dragend', (e) => {
+        if (draggedItem) {
+            draggedItem.classList.remove('dragging');
+            draggedItem = null;
+        }
+    });
+
+    canvas.addEventListener('dragover', (e) => {
+        e.preventDefault(); 
+        if (draggedItem) {
+            const afterElement = getDragAfterElement(canvas, e.clientY);
+            
+            // Prevent dropping onto itself
+            if (afterElement == draggedItem) return; 
+
+            if (afterElement == null) {
+                canvas.appendChild(draggedItem);
+            } else {
+                canvas.insertBefore(draggedItem, afterElement);
+            }
+        }
+    });
+
+    // Helper function for smart drop placement
+    function getDragAfterElement(container, y) {
+        const draggableElements = [...container.querySelectorAll('.portfolio-section:not(.dragging)')];
+
+        return draggableElements.reduce((closest, child) => {
+            const box = child.getBoundingClientRect();
+            // Calculate the vertical distance to the center of the child element
+            const offset = y - box.top - box.height / 2; 
+
+            if (offset < 0 && offset > closest.offset) {
+                return { offset: offset, element: child };
+            } else {
+                return closest;
+            }
+        }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+
+    // --- 5. SAVE/EXPORT Feature ---
+    saveBtn.addEventListener('click', () => {
+        const sections = canvas.querySelectorAll('.portfolio-section');
+        let generatedHTML = '';
+
+        sections.forEach(section => {
+            // Clone and clean up the section for export (removes builder controls)
+            const cleanSection = section.cloneNode(true);
+            cleanSection.querySelector('.section-controls')?.remove();
+            cleanSection.querySelector('.drag-handle')?.remove();
+            
+            // Also remove temporary attributes (draggable)
+            cleanSection.removeAttribute('draggable');
+            cleanSection.classList.remove('dragging'); 
+
+            // Find image placeholders and replace with simple image tags for export simulation
+            // This is crucial for handling images in the output code!
+            cleanSection.querySelectorAll('.hero-image-placeholder, .image-placeholder').forEach(imgPlaceholder => {
+                const imgURL = imgPlaceholder.style.backgroundImage.slice(5, -2); // Extract URL from 'url("...")'
+                if (imgURL) {
+                    const imgElement = document.createElement('img');
+                    imgElement.src = imgURL;
+                    // Add clean image styling for the exported portfolio
+                    imgElement.style.width = imgPlaceholder.classList.contains('hero-image-placeholder') ? '150px' : '100%';
+                    imgElement.style.height = imgPlaceholder.classList.contains('hero-image-placeholder') ? '150px' : 'auto';
+                    imgElement.style.borderRadius = imgPlaceholder.classList.contains('hero-image-placeholder') ? '50%' : '4px';
+                    imgPlaceholder.replaceWith(imgElement);
+                } else {
+                    imgPlaceholder.remove(); // Remove empty placeholders
+                }
+            });
+
+            // Get the contentEditable text and make it static
+            cleanSection.querySelectorAll('[contenteditable="true"]').forEach(editable => {
+                 editable.removeAttribute('contenteditable');
+            });
+            
+            generatedHTML += cleanSection.outerHTML + '\n\n';
+        });
+
+        if (generatedHTML) {
+            console.log('--- GENERATED PORTFOLIO HTML CODE (Exported Design) ---');
+            console.log(generatedHTML);
+            alert("Design Exported! Check your browser console (F12) for the clean HTML output.");
+        } else {
+            alert("Add sections and content before exporting!");
+        }
+    });
+});
+    </script>
+</body>
+</html>

@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Typing Speed Test — Advanced</title>
+  <style>
+    :root{
+      --bg: #0b0f1e;
+      --panel: #111735;
+      --panel2: #0c1330;
+      --text: #e7ebff;
+      --muted: #aab2d8;
+      --primary: #7aa2ff;
+      --secondary: #00e0ff;
+      --danger: #ff6b81;
+      --success: #46dda8;
+      --warning: #ffd36a;
+      --radius: 16px;
+      --r-sm: 12px;
+      --shadow: 0 12px 34px rgba(0,0,0,.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body{
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background:
+        radial-gradient(1200px 800px at 15% 15%, #1a2146 0%, transparent 60%),
+        radial-gradient(1200px 800px at 85% 10%, #12254a 0%, transparent 60%),
+        linear-gradient(180deg, #0b0f1e, #090c18);
+      overflow: hidden;
+    }
+
+    .app{
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 14px;
+      padding: 20px;
+    }
+
+    .header{
+      padding: 12px 16px;
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      backdrop-filter: blur(10px) saturate(140%);
+      box-shadow: var(--shadow);
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header h1{
+      margin: 0; font-size: 18px; letter-spacing: .3px; display: flex; align-items: center; gap: 10px;
+    }
+    .badge{ font-size: 12px; background: linear-gradient(135deg, var(--primary), var(--secondary)); color: #071026; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+
+    .controls{
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+
+    .btn, .select{
+      height: 36px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12);
+      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.05));
+      color: var(--text); cursor: pointer; transition: transform .12s ease, background .2s ease, box-shadow .2s ease; box-shadow: inset 0 -1px 0 rgba(0,0,0,.25), 0 2px 8px rgba(0,0,0,.25);
+    }
+    .btn:hover, .select:hover{ transform: translateY(-1px); }
+    .btn:active{ transform: translateY(0); }
+    .btn.primary{ background: linear-gradient(135deg, rgba(122,162,255,.3), rgba(0,224,255,.25)); border-color: rgba(122,162,255,.45); }
+    .btn.danger{ background: linear-gradient(180deg, rgba(255,107,129,.22), rgba(255,107,129,.12)); border-color: rgba(255,107,129,.6); }
+
+    .select{ appearance: none; padding-right: 28px; position: relative; background-image: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.05)), url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>'); background-repeat: no-repeat; background-position: right 8px center, 0 0; }
+
+    .stats{
+      display: grid; grid-template-columns: repeat(4, minmax(0,1fr)) auto; gap: 12px; align-items: stretch;
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 12px 14px;
+      min-height: 78px;
+      display: grid; align-content: center; gap: 6px;
+    }
+    .card .label{ color: var(--muted); font-size: 13px; }
+    .card .value{ font-size: 24px; font-weight: 800; letter-spacing: .4px; }
+
+    .timer{
+      min-width: 160px; min-height: 78px; display: grid; place-items: center; position: relative; overflow: hidden;
+    }
+    .ring{
+      width: 72px; height: 72px; position: relative;
+    }
+    .ring svg{ transform: rotate(-90deg); }
+    .ring .time{
+      position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: 20px;
+    }
+
+    .panel{
+      position: relative; overflow: hidden; border-radius: var(--radius); box-shadow: var(--shadow);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border: 1px solid rgba(255,255,255,.08);
+    }
+
+    .words-wrap{
+      position: relative; height: calc(100vh - 280px); min-height: 260px; max-height: 540px; overflow: auto; padding: 20px; line-height: 1.8; font-size: 20px;
+    }
+    .words{ user-select: none; }
+
+    .word{ display: inline-block; padding: 2px 6px; border-radius: 8px; margin: 4px 6px; position: relative; }
+    .word.current{ background: rgba(122,162,255,.08); box-shadow: inset 0 0 0 1px rgba(122,162,255,.25); }
+    .word.after-end::after{ content: ''; position: absolute; right: -1px; top: 4px; width: 2px; height: 1.4em; background: linear-gradient(180deg, var(--primary), var(--secondary)); animation: blink .95s step-end infinite; }
+
+    @keyframes blink{ 50% { opacity: 0; } }
+
+    .char{ display: inline-block; min-width: 0.6ch; border-bottom: 2px solid transparent; }
+    .char.current{ border-bottom-color: var(--secondary); animation: blink .95s step-end infinite; }
+    .char.correct{ color: var(--success); }
+    .char.incorrect{ color: var(--danger); background: rgba(255,107,129,.1); border-radius: 4px; }
+    .char.extra{ color: var(--danger); opacity: .9; }
+
+    .footer{
+      display: flex; justify-content: space-between; align-items: center; padding: 10px 2px; color: var(--muted); font-size: 13px;
+    }
+
+    .overlay{
+      position: absolute; inset: 0; display: none; align-items: center; justify-content: center; backdrop-filter: blur(6px) saturate(130%);
+      background: rgba(9,12,24,.45);
+      z-index: 10;
+    }
+    .overlay.show{ display: flex; }
+    .modal{ background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.06)); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; padding: 16px; width: min(560px, 92vw); box-shadow: var(--shadow); }
+    .modal h2{ margin: 0 0 10px 0; font-size: 20px; }
+    .grid{ display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+    .grid .card{ min-height: 74px; }
+
+    .hidden-input{ position: absolute; opacity: 0; pointer-events: none; }
+
+    @media (max-width: 860px){
+      .stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .words-wrap{ height: calc(100vh - 340px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 5h16M4 10h16M4 15h10" stroke="url(#g1)" stroke-width="1.8" stroke-linecap="round"/><defs><linearGradient id="g1" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#7aa2ff"/><stop offset="1" stop-color="#00e0ff"/></linearGradient></defs></svg>
+        Typing Speed Test
+        <span class="badge">Advanced</span>
+      </h1>
+      <div class="controls">
+        <select id="duration" class="select" title="Duration">
+          <option value="15">15s</option>
+          <option value="30">30s</option>
+          <option value="60" selected>60s</option>
+          <option value="120">120s</option>
+        </select>
+        <button id="btnPunc" class="btn" title="Toggle punctuation">Punctuation: Off</button>
+        <button id="btnCap" class="btn" title="Toggle capitalization">Caps: Auto</button>
+        <button id="btnPause" class="btn">Pause</button>
+        <button id="btnRestart" class="btn danger">Restart</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="card">
+        <div class="label">WPM</div>
+        <div id="wpm" class="value">0</div>
+      </div>
+      <div class="card">
+        <div class="label">Accuracy</div>
+        <div id="accuracy" class="value">100%</div>
+      </div>
+      <div class="card">
+        <div class="label">Characters</div>
+        <div class="value"><span id="charsCorrect">0</span> / <span id="charsTotal">0</span></div>
+      </div>
+      <div class="card">
+        <div class="label">Errors</div>
+        <div id="errors" class="value">0</div>
+      </div>
+      <div class="card timer">
+        <div class="ring">
+          <svg width="72" height="72" viewBox="0 0 36 36">
+            <circle cx="18" cy="18" r="15.915" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="2" />
+            <circle id="ringProgress" cx="18" cy="18" r="15.915" fill="none" stroke="url(#g2)" stroke-width="2" stroke-linecap="round" stroke-dasharray="100 100" stroke-dashoffset="0"/>
+            <defs>
+              <linearGradient id="g2" x1="0" y1="0" x2="36" y2="36">
+                <stop stop-color="#7aa2ff"/>
+                <stop offset="1" stop-color="#00e0ff"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div id="time" class="time">60</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <input id="hiddenInput" class="hidden-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+      <div id="overlay" class="overlay" aria-hidden="true">
+        <div class="modal">
+          <h2>Results</h2>
+          <div class="grid">
+            <div class="card">
+              <div class="label">WPM</div>
+              <div id="resWpm" class="value">0</div>
+            </div>
+            <div class="card">
+              <div class="label">Net WPM</div>
+              <div id="resNet" class="value">0</div>
+            </div>
+            <div class="card">
+              <div class="label">Accuracy</div>
+              <div id="resAcc" class="value">100%</div>
+            </div>
+          </div>
+          <div style="margin-top: 10px; color: var(--muted); font-size: 14px;">
+            Typed <span id="resChars">0</span> chars with <span id="resErrors">0</span> errors.
+            <span id="resBest" style="display:none"> New best! 🎉</span>
+          </div>
+          <div style="margin-top: 12px; display: flex; gap: 8px;">
+            <button id="btnCloseResults" class="btn primary">Close</button>
+            <button id="btnRestart2" class="btn danger">Restart</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="words-wrap" id="wordsWrap" tabindex="0" aria-label="Typing area">
+        <div id="words" class="words"></div>
+      </div>
+      <div class="footer">
+        <div>Start typing to begin the test. Use Space/Enter to move to next word. Backspace edits the current word. Press Restart to try again.</div>
+        <div>Best (60s): <span id="best60">-</span> WPM</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Typing test logic
+    const BEST_KEY = 'typing-best-v1';
+
+    const baseWords = (
+      'the of and to in a is that be it by are for was as he with on his they I at from this have or one had ' +
+      'word but not what all were we when your can said there use an each which she do how their if will up other ' +
+      'about out many then them these so some her would make like him into time has look two more write go see ' +
+      'number no way could people my than first water been call who oil its now find long down day did get come ' +
+      'made may part new sound take only little work know place year live me back give most very after thing our ' +
+      'just name good sentence man think say great where help through much before line right too means old any same tell ' +
+      'boy follow came want show also around form three small set put end does another well large must big even such ' +
+      'because turn here why ask went men read need land different home us move try kind hand picture again change off ' +
+      'play spell air away animal house point page letter mother answer found study still learn should America world high ' +
+      'every near add food between own below country plant last school father keep tree never start city earth eyes light ' +
+      'thought head under story saw left don’t few while along might close something seem next hard open example begin life ' +
+      'always those both paper together got group often run important until children side feet car mile night walk white ' +
+      'sea began grow took river four carry state once book hear stop without second miss idea enough eat face watch far ' +
+      'Indian really almost let above girl sometimes mountain cut young talk soon list song being leave family ' +
+      'body music color stand sun questions fish area mark dog horse birds problem complete room knew since ever piece told ' +
+      'usually didn’t friends easy heard order red door sure become top ship across today during short better best however ' +
+      'low hours black products happened whole measure remember early waves reached listen wind rock space covered fast several ' +
+      'hold himself toward five step morning passed vowel true hundred against pattern numeral table north slowly money map ' +
+      'farm pulled draw voice seen cold cried plan notice south sing war ground fall king town I’ll unit figure certain field ' +
+      'travel wood fire upon done English road half ten fly gave box finally wait correct oh quickly person became shown minutes ' +
+      'strong verb stars front feel fact inches street decided contain course surface produce building ocean class note nothing ' +
+      'rest carefully scientists inside wheel stay green known island week less machine base ago stood plane system behind ran ' +
+      'round boat game force brought understand warm common bring explain dry though language shape deep thousands yes clear ' +
+      'equation yet government filled heat full hot check object rule among noun power cannot able six size dark ball material ' +
+      'special heavy fine pair circle include built can’t matter square syllables perhaps bill felt suddenly test direction center ' +
+      'farmers ready anything divided general energy subject Europe moon region return believe dance members picked simple cells ' +
+      'paint mind love cause rain exercise eggs train blue wish drop developed window difference distance heart site sum summer ' +
+      'wall forest probably legs sat main winter wide written length reason kept interest arms brother race present beautiful store ' +
+      'job edge past sign record finished discovered wild happy beside gone sky grass million west lay weather root instruments meet '
+    ).split(/\s+/).filter(Boolean);
+
+    const punctuation = [',', '.', '?', '!', ';', ':'];
+
+    const state = {
+      config: { duration: 60, punctuation: false, caps: 'auto' },
+      running: false,
+      paused: false,
+      startTime: 0,
+      elapsedMs: 0,
+      timerId: null,
+      words: [], // array of word objects {text, chars:[{ch, st: 'u'|'c'|'i'}], extra: string}
+      wi: 0, // current word index
+      ci: 0, // char index within current word
+      finished: false,
+    };
+
+    const els = {
+      wordsWrap: document.getElementById('wordsWrap'),
+      words: document.getElementById('words'),
+      input: document.getElementById('hiddenInput'),
+      time: document.getElementById('time'),
+      ring: document.getElementById('ringProgress'),
+      wpm: document.getElementById('wpm'),
+      accuracy: document.getElementById('accuracy'),
+      charsCorrect: document.getElementById('charsCorrect'),
+      charsTotal: document.getElementById('charsTotal'),
+      errors: document.getElementById('errors'),
+      duration: document.getElementById('duration'),
+      btnPunc: document.getElementById('btnPunc'),
+      btnCap: document.getElementById('btnCap'),
+      btnPause: document.getElementById('btnPause'),
+      btnRestart: document.getElementById('btnRestart'),
+      overlay: document.getElementById('overlay'),
+      btnCloseResults: document.getElementById('btnCloseResults'),
+      btnRestart2: document.getElementById('btnRestart2'),
+      resWpm: document.getElementById('resWpm'),
+      resNet: document.getElementById('resNet'),
+      resAcc: document.getElementById('resAcc'),
+      resChars: document.getElementById('resChars'),
+      resErrors: document.getElementById('resErrors'),
+      resBest: document.getElementById('resBest'),
+      best60: document.getElementById('best60'),
+    };
+
+    function uid(){ return Math.random().toString(36).slice(2); }
+
+    function makeWord(text){
+      return { id: uid(), text, chars: text.split('').map(ch => ({ ch, st: 'u' })), extra: [] };
+    }
+
+    function generateWord(){
+      // pick base word
+      let w = baseWords[Math.floor(Math.random()*baseWords.length)];
+      // capitalization
+      if(state.config.caps === 'auto'){
+        if(Math.random() < 0.1) w = w.charAt(0).toUpperCase() + w.slice(1);
+      }else if(state.config.caps === 'on'){
+        if(Math.random() < 0.5) w = w.charAt(0).toUpperCase() + w.slice(1);
+      }
+      // punctuation
+      if(state.config.punctuation){
+        if(Math.random() < 0.15){
+          w += punctuation[Math.floor(Math.random()*punctuation.length)];
+        }
+      }
+      return w;
+    }
+
+    function generateWords(n){
+      const list = [];
+      for(let i=0;i<n;i++) list.push(makeWord(generateWord()));
+      return list;
+    }
+
+    function reset(){
+      clearInterval(state.timerId); state.timerId = null;
+      state.running = false; state.paused = false; state.finished = false;
+      state.wi = 0; state.ci = 0; state.elapsedMs = 0; state.startTime = 0;
+      state.words = generateWords(220);
+      renderWords();
+      setCurrentIndicators();
+      updateMetrics();
+      updateTimerUI(state.config.duration, state.config.duration);
+      els.btnPause.textContent = 'Pause';
+      els.time.textContent = state.config.duration;
+      els.overlay.classList.remove('show');
+      els.input.value = '';
+      focusInput();
+      updateBestBadge();
+    }
+
+    function ensureBuffer(){
+      if(state.wi > state.words.length - 80){
+        state.words.push(...generateWords(150));
+        // append to DOM
+        const frag = document.createDocumentFragment();
+        for(let i = state.words.length - 150; i < state.words.length; i++){
+          frag.append(renderWordElement(state.words[i], i));
+        }
+        els.words.append(frag);
+      }
+    }
+
+    function renderWords(){
+      els.words.innerHTML = '';
+      const frag = document.createDocumentFragment();
+      state.words.forEach((w, idx) => frag.append(renderWordElement(w, idx)));
+      els.words.append(frag);
+    }
+
+    function renderWordElement(word, idx){
+      const el = document.createElement('span');
+      el.className = 'word';
+      el.dataset.index = idx;
+      for(const c of word.chars){
+        const s = document.createElement('span');
+        s.className = 'char';
+        s.textContent = c.ch;
+        el.appendChild(s);
+      }
+      return el;
+    }
+
+    function updateWordElement(idx){
+      const word = state.words[idx];
+      const el = els.words.querySelector(`.word[data-index="${idx}"]`);
+      if(!el) return;
+      const spans = el.querySelectorAll('.char');
+      // Ensure spans match chars length
+      for(let i=0;i<word.chars.length;i++){
+        const ch = word.chars[i];
+        const sp = spans[i];
+        if(!sp) break;
+        sp.className = 'char' + (i === state.ci && idx === state.wi ? ' current' : '') + (ch.st === 'c' ? ' correct' : ch.st === 'i' ? ' incorrect' : '');
+      }
+      // Remove extra spans if any (from previous extra)
+      if(spans.length > word.chars.length + word.extra.length){
+        for(let i=spans.length-1; i>=word.chars.length + word.extra.length; i--){ spans[i].remove(); }
+      }
+      // Add or update extra spans
+      let need = word.extra.length - (spans.length - word.chars.length);
+      while(need > 0){
+        const s = document.createElement('span');
+        s.className = 'char extra';
+        s.textContent = word.extra[word.extra.length - need];
+        el.appendChild(s);
+        need--;
+      }
+      // If caret beyond end
+      if(state.wi === idx){
+        if(state.ci >= word.chars.length){
+          el.classList.add('after-end');
+          el.classList.add('current');
+          // Remove any current on chars
+          el.querySelectorAll('.char.current').forEach(n => n.classList.remove('current'));
+        }else{
+          el.classList.remove('after-end');
+          el.classList.add('current');
+        }
+      }else{
+        el.classList.remove('current','after-end');
+        el.querySelectorAll('.char.current').forEach(n => n.classList.remove('current'));
+      }
+    }
+
+    function setCurrentIndicators(){
+      els.words.querySelectorAll('.word').forEach(w => w.classList.remove('current','after-end'));
+      els.words.querySelectorAll('.char.current').forEach(c => c.classList.remove('current'));
+      const el = els.words.querySelector(`.word[data-index="${state.wi}"]`);
+      if(!el) return;
+      el.classList.add('current');
+      const charEl = el.querySelectorAll('.char')[state.ci];
+      if(charEl){ charEl.classList.add('current'); }
+      else{ el.classList.add('after-end'); }
+    }
+
+    function focusInput(){ els.input.focus(); }
+
+    function start(){
+      if(state.running || state.finished) return;
+      state.running = true; state.paused = false; state.startTime = performance.now();
+      const tick = () => {
+        const now = performance.now();
+        state.elapsedMs = now - state.startTime;
+        const remaining = Math.max(0, state.config.duration*1000 - state.elapsedMs);
+        const remSec = Math.ceil(remaining/1000);
+        els.time.textContent = remSec;
+        updateTimerUI(remaining/1000, state.config.duration);
+        updateMetrics();
+        if(remaining <= 0){ finish(); }
+      };
+      state.timerId = setInterval(tick, 100);
+    }
+
+    function pause(){
+      if(!state.running || state.paused) return;
+      state.paused = true;
+      clearInterval(state.timerId); state.timerId = null;
+      // Adjust start time when resuming
+      state.pauseMoment = performance.now();
+      els.wordsWrap.setAttribute('aria-busy','true');
+    }
+    function resume(){
+      if(!state.running || !state.paused) return;
+      state.paused = false;
+      const pausedFor = performance.now() - state.pauseMoment;
+      state.startTime += pausedFor;
+      start();
+      els.wordsWrap.removeAttribute('aria-busy');
+    }
+
+    function finish(){
+      if(state.finished) return;
+      state.finished = true; state.running = false; state.paused = false;
+      clearInterval(state.timerId); state.timerId = null;
+      updateMetrics();
+      const m = computeMetrics();
+      const net = Math.round(m.grossWPM * (m.accuracy/100));
+      els.resWpm.textContent = m.grossWPM.toFixed(0);
+      els.resNet.textContent = net.toFixed(0);
+      els.resAcc.textContent = m.accuracy.toFixed(0) + '%';
+      els.resChars.textContent = m.typedChars.toString();
+      els.resErrors.textContent = m.errors.toString();
+      const improved = updateBest(m.duration, net);
+      els.resBest.style.display = improved ? 'inline' : 'none';
+      els.overlay.classList.add('show');
+    }
+
+    function computeMetrics(){
+      const elapsedSec = Math.max(0.05, Math.min(state.config.duration, state.running ? state.elapsedMs/1000 : state.config.duration));
+      let typed = 0, errors = 0;
+      for(let i=0; i<state.words.length; i++){
+        const w = state.words[i];
+        // For words after current that haven't been touched, stop counting
+        if(i > state.wi) break;
+        const lastWord = i === state.wi;
+        for(let j=0; j<w.chars.length; j++){
+          const ch = w.chars[j];
+          if(ch.st === 'u'){
+            if(!lastWord) { typed++; errors++; }
+            else if(j < state.ci) { /* shouldn't happen */ }
+          }else{
+            typed++;
+            if(ch.st === 'i') errors++;
+          }
+        }
+        if(w.extra.length){
+          typed += w.extra.length;
+          errors += w.extra.length;
+        }
+      }
+      const correct = Math.max(0, typed - errors);
+      const grossWPM = (typed / 5) / (elapsedSec / 60);
+      const accuracy = typed === 0 ? 100 : (correct / typed) * 100;
+      return { duration: state.config.duration, elapsedSec, typedChars: typed, correctChars: correct, errors, grossWPM, accuracy };
+    }
+
+    function updateMetrics(){
+      const m = computeMetrics();
+      els.wpm.textContent = Math.max(0, m.grossWPM).toFixed(0);
+      els.accuracy.textContent = m.accuracy.toFixed(0) + '%';
+      els.charsCorrect.textContent = m.correctChars.toString();
+      els.charsTotal.textContent = m.typedChars.toString();
+      els.errors.textContent = m.errors.toString();
+    }
+
+    function updateTimerUI(remainingSec, totalSec){
+      const ratio = Math.max(0, Math.min(1, remainingSec / totalSec));
+      // Circle uses percent dasharray 100
+      const offset = (1 - ratio) * 100;
+      els.ring.setAttribute('stroke-dashoffset', String(offset));
+      if(ratio < 0.2){ els.ring.setAttribute('stroke', 'url(#g2)'); els.ring.style.filter = 'drop-shadow(0 0 6px rgba(255,107,129,.6))'; }
+      else{ els.ring.setAttribute('stroke', 'url(#g2)'); els.ring.style.filter = 'none'; }
+    }
+
+    function onKeyDown(e){
+      // Always keep focus on hidden input
+      if(e.target !== els.input) els.input.focus();
+      if(state.finished) { e.preventDefault(); return; }
+      if(state.paused){ e.preventDefault(); return; }
+      const key = e.key;
+      if(!state.running){
+        // start on first valid key (letter/number or space/backspace)
+        if(key.length === 1 || key === 'Backspace' || key === ' ' || key === 'Enter') start();
+      }
+      if(key === 'Tab'){ e.preventDefault(); return; }
+      if(key === 'Escape'){ e.preventDefault(); return; }
+
+      if(key === 'Backspace'){
+        e.preventDefault(); handleBackspace(); return;
+      }
+      if(key === ' ' || key === 'Enter'){
+        e.preventDefault(); handleSpace(); return;
+      }
+      if(key.length === 1 && !e.ctrlKey && !e.metaKey){
+        e.preventDefault(); handleChar(key); return;
+      }
+    }
+
+    function handleBackspace(){
+      const w = state.words[state.wi];
+      if(w.extra.length > 0){
+        w.extra.pop();
+        updateWordElement(state.wi);
+        updateMetrics();
+        return;
+      }
+      if(state.ci > 0){
+        state.ci--;
+        w.chars[state.ci].st = 'u';
+        updateWordElement(state.wi);
+        setCurrentIndicators();
+        ensureVisible();
+        updateMetrics();
+      }
+    }
+
+    function handleSpace(){
+      const w = state.words[state.wi];
+      // mark remaining untouched as incorrect (skipped)
+      for(let j = state.ci; j < w.chars.length; j++){
+        if(w.chars[j].st === 'u') w.chars[j].st = 'i';
+      }
+      // advance word
+      state.wi++;
+      state.ci = 0;
+      ensureBuffer();
+      setCurrentIndicators();
+      updateWordElement(state.wi-1);
+      updateWordElement(state.wi);
+      ensureVisible();
+      updateMetrics();
+    }
+
+    function handleChar(ch){
+      const w = state.words[state.wi];
+      if(state.ci < w.chars.length){
+        const expected = w.chars[state.ci].ch;
+        w.chars[state.ci].st = (ch === expected) ? 'c' : 'i';
+        state.ci++;
+      }else{
+        // beyond end -> extra
+        w.extra.push(ch);
+      }
+      updateWordElement(state.wi);
+      setCurrentIndicators();
+      ensureVisible();
+      updateMetrics();
+    }
+
+    function ensureVisible(){
+      const el = els.words.querySelector(`.word[data-index="${state.wi}"]`);
+      if(!el) return;
+      const rect = el.getBoundingClientRect();
+      const wrapRect = els.wordsWrap.getBoundingClientRect();
+      if(rect.top < wrapRect.top + 20 || rect.bottom > wrapRect.bottom - 20){
+        el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+      }
+    }
+
+    function getBest(){
+      try{ return JSON.parse(localStorage.getItem(BEST_KEY) || '{}'); }catch{ return {}; }
+    }
+    function setBest(obj){ localStorage.setItem(BEST_KEY, JSON.stringify(obj)); }
+    function updateBest(duration, netWpm){
+      const best = getBest();
+      const key = String(duration);
+      const prev = best[key] || 0;
+      if(netWpm > prev){ best[key] = netWpm; setBest(best); updateBestBadge(); return true; }
+      updateBestBadge();
+      return false;
+    }
+    function updateBestBadge(){
+      const best = getBest();
+      els.best60.textContent = best['60'] ? best['60'] : '-';
+    }
+
+    // Controls
+    els.wordsWrap.addEventListener('click', focusInput);
+    els.wordsWrap.addEventListener('focus', focusInput);
+    els.input.addEventListener('keydown', onKeyDown);
+
+    els.btnPause.addEventListener('click', () =>{
+      if(!state.running){ focusInput(); return; }
+      if(state.paused){ resume(); els.btnPause.textContent = 'Pause'; }
+      else { pause(); els.btnPause.textContent = 'Resume'; }
+      focusInput();
+    });
+
+    function doRestart(){ reset(); }
+    els.btnRestart.addEventListener('click', doRestart);
+    els.btnRestart2.addEventListener('click', () => { doRestart(); els.overlay.classList.remove('show'); });
+    els.btnCloseResults.addEventListener('click', () => { els.overlay.classList.remove('show'); focusInput(); });
+
+    els.duration.addEventListener('change', () =>{
+      const v = parseInt(els.duration.value, 10) || 60;
+      state.config.duration = v;
+      reset();
+    });
+
+    els.btnPunc.addEventListener('click', () =>{
+      state.config.punctuation = !state.config.punctuation;
+      els.btnPunc.textContent = 'Punctuation: ' + (state.config.punctuation ? 'On' : 'Off');
+      // regen fresh words but keep not running
+      reset();
+    });
+
+    els.btnCap.addEventListener('click', () =>{
+      // auto -> on -> off -> auto
+      const order = ['auto','on','off'];
+      const i = order.indexOf(state.config.caps);
+      state.config.caps = order[(i+1)%order.length];
+      els.btnCap.textContent = 'Caps: ' + (state.config.caps === 'auto' ? 'Auto' : state.config.caps === 'on' ? 'On' : 'Off');
+      reset();
+    });
+
+    // Init
+    reset();
+  </script>
+</body>
+</html>

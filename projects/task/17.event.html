@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar Event Manager</title>
+    <style>
+        * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    color: #333;
+}
+
+.container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 30px;
+    color: white;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+}
+
+.header h1 {
+    font-size: 2.5rem;
+    font-weight: 300;
+}
+
+.main-content {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 30px;
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+}
+
+.calendar-section {
+    min-height: 600px;
+}
+
+.calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 0 10px;
+}
+
+.calendar-header h2 {
+    font-size: 1.8rem;
+    color: #4a5568;
+    font-weight: 500;
+}
+
+.nav-btn {
+    background: #667eea;
+    color: white;
+    border: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.nav-btn:hover {
+    background: #5a67d8;
+    transform: scale(1.1);
+}
+
+.calendar-container {
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: #f7fafc;
+    border-bottom: 2px solid #e2e8f0;
+}
+
+.weekdays > div {
+    padding: 15px;
+    text-align: center;
+    font-weight: 600;
+    color: #4a5568;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 0.9rem;
+}
+
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: white;
+}
+
+.calendar-day {
+    min-height: 80px;
+    border: 1px solid #e2e8f0;
+    padding: 8px;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+}
+
+.calendar-day:hover {
+    background: #edf2f7;
+    transform: scale(1.02);
+}
+
+.calendar-day.selected {
+    background: #667eea;
+    color: white;
+}
+
+.calendar-day.other-month {
+    background: #f7fafc;
+    color: #a0aec0;
+}
+
+.calendar-day.today {
+    background: #48bb78;
+    color: white;
+    font-weight: bold;
+}
+
+.calendar-day.today.selected {
+    background: #38a169;
+}
+
+.day-number {
+    font-weight: 500;
+    margin-bottom: 4px;
+}
+
+.event-indicator {
+    width: 6px;
+    height: 6px;
+    background: #ed8936;
+    border-radius: 50%;
+    margin: 1px;
+    display: inline-block;
+}
+
+.calendar-day.selected .event-indicator {
+    background: white;
+}
+
+.events-section {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 20px;
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.events-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.events-header h3 {
+    color: #4a5568;
+    font-size: 1.3rem;
+}
+
+.add-event-btn {
+    background: #48bb78;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.add-event-btn:hover {
+    background: #38a169;
+    transform: translateY(-2px);
+}
+
+.events-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.event-item {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    border-left: 4px solid #667eea;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+}
+
+.event-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.event-item.work {
+    border-left-color: #ed8936;
+}
+
+.event-item.meeting {
+    border-left-color: #9f7aea;
+}
+
+.event-item.appointment {
+    border-left-color: #38b2ac;
+}
+
+.event-item.other {
+    border-left-color: #ec407a;
+}
+
+.event-title {
+    font-weight: 600;
+    color: #2d3748;
+    margin-bottom: 5px;
+}
+
+.event-time {
+    font-size: 0.9rem;
+    color: #718096;
+    margin-bottom: 5px;
+}
+
+.event-description {
+    font-size: 0.9rem;
+    color: #4a5568;
+    margin-bottom: 10px;
+}
+
+.event-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.edit-btn, .delete-btn {
+    padding: 4px 8px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: all 0.3s ease;
+}
+
+.edit-btn {
+    background: #4299e1;
+    color: white;
+}
+
+.edit-btn:hover {
+    background: #3182ce;
+}
+
+.delete-btn {
+    background: #f56565;
+    color: white;
+}
+
+.delete-btn:hover {
+    background: #e53e3e;
+}
+
+.no-events {
+    text-align: center;
+    color: #a0aec0;
+    font-style: italic;
+    padding: 20px;
+}
+
+/* Modal Styles */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(5px);
+    z-index: 1000;
+}
+
+.modal-content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: white;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.modal-header h3 {
+    color: #4a5568;
+}
+
+.close-btn {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #a0aec0;
+    transition: color 0.3s ease;
+}
+
+.close-btn:hover {
+    color: #4a5568;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 5px;
+    color: #4a5568;
+    font-weight: 500;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: border-color 0.3s ease;
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: #667eea;
+}
+
+#eventForm {
+    padding: 20px;
+}
+
+.form-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+.save-btn, .cancel-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.save-btn {
+    background: #48bb78;
+    color: white;
+}
+
+.save-btn:hover {
+    background: #38a169;
+}
+
+.cancel-btn {
+    background: #a0aec0;
+    color: white;
+}
+
+.cancel-btn:hover {
+    background: #718096;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .main-content {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        padding: 20px;
+    }
+    
+    .calendar-day {
+        min-height: 60px;
+        font-size: 0.9rem;
+    }
+    
+    .header h1 {
+        font-size: 2rem;
+    }
+    
+    .modal-content {
+        width: 95%;
+        margin: 20px;
+    }
+}
+
+@media (max-width: 480px) {
+    .container {
+        padding: 10px;
+    }
+    
+    .calendar-day {
+        min-height: 50px;
+        font-size: 0.8rem;
+        padding: 4px;
+    }
+    
+    .weekdays > div {
+        padding: 10px 5px;
+        font-size: 0.8rem;
+    }
+}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>📅 Calendar Event Manager</h1>
+        </header>
+
+        <main class="main-content">
+            <div class="calendar-section">
+                <div class="calendar-header">
+                    <button id="prevMonth" class="nav-btn">‹</button>
+                    <h2 id="monthYear"></h2>
+                    <button id="nextMonth" class="nav-btn">›</button>
+                </div>
+
+                <div class="calendar-container">
+                    <div class="weekdays">
+                        <div>Sun</div>
+                        <div>Mon</div>
+                        <div>Tue</div>
+                        <div>Wed</div>
+                        <div>Thu</div>
+                        <div>Fri</div>
+                        <div>Sat</div>
+                    </div>
+                    <div id="calendarGrid" class="calendar-grid"></div>
+                </div>
+            </div>
+
+            <div class="events-section">
+                <div class="events-header">
+                    <h3 id="selectedDate">Select a date</h3>
+                    <button id="addEventBtn" class="add-event-btn">+ Add Event</button>
+                </div>
+                <div id="eventsList" class="events-list">
+                    <p class="no-events">No events selected</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Event Modal -->
+    <div id="eventModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Add Event</h3>
+                <button id="closeModal" class="close-btn">×</button>
+            </div>
+            <form id="eventForm">
+                <div class="form-group">
+                    <label for="eventTitle">Event Title:</label>
+                    <input type="text" id="eventTitle" required>
+                </div>
+                <div class="form-group">
+                    <label for="eventTime">Time:</label>
+                    <input type="time" id="eventTime">
+                </div>
+                <div class="form-group">
+                    <label for="eventDescription">Description:</label>
+                    <textarea id="eventDescription" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="eventCategory">Category:</label>
+                    <select id="eventCategory">
+                        <option value="personal">Personal</option>
+                        <option value="work">Work</option>
+                        <option value="meeting">Meeting</option>
+                        <option value="appointment">Appointment</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="form-buttons">
+                    <button type="submit" class="save-btn">Save Event</button>
+                    <button type="button" id="cancelBtn" class="cancel-btn">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        class CalendarEventManager {
+    constructor() {
+        this.currentDate = new Date();
+        this.selectedDate = null;
+        this.events = this.loadEvents();
+        this.editingEventId = null;
+        
+        this.init();
+    }
+
+    init() {
+        this.bindEvents();
+        this.renderCalendar();
+        this.updateMonthYear();
+    }
+
+    bindEvents() {
+        // Calendar navigation
+        document.getElementById('prevMonth').addEventListener('click', () => this.previousMonth());
+        document.getElementById('nextMonth').addEventListener('click', () => this.nextMonth());
+        
+        // Event modal
+        document.getElementById('addEventBtn').addEventListener('click', () => this.openEventModal());
+        document.getElementById('closeModal').addEventListener('click', () => this.closeEventModal());
+        document.getElementById('cancelBtn').addEventListener('click', () => this.closeEventModal());
+        document.getElementById('eventForm').addEventListener('submit', (e) => this.saveEvent(e));
+        
+        // Close modal when clicking outside
+        document.getElementById('eventModal').addEventListener('click', (e) => {
+            if (e.target.id === 'eventModal') {
+                this.closeEventModal();
+            }
+        });
+
+        // ESC key to close modal
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                this.closeEventModal();
+            }
+        });
+    }
+
+    renderCalendar() {
+        const calendarGrid = document.getElementById('calendarGrid');
+        calendarGrid.innerHTML = '';
+
+        const year = this.currentDate.getFullYear();
+        const month = this.currentDate.getMonth();
+
+        // Get first day of month and number of days
+        const firstDay = new Date(year, month, 1);
+        const lastDay = new Date(year, month + 1, 0);
+        const daysInMonth = lastDay.getDate();
+        const startingDayOfWeek = firstDay.getDay();
+
+        // Get previous month's last days
+        const prevMonth = new Date(year, month, 0);
+        const daysInPrevMonth = prevMonth.getDate();
+
+        // Create calendar grid
+        let dayCount = 1;
+        let nextMonthDayCount = 1;
+
+        for (let i = 0; i < 42; i++) { // 6 weeks * 7 days
+            const dayElement = document.createElement('div');
+            dayElement.className = 'calendar-day';
+            
+            let dayNumber, dayDate, isCurrentMonth = false;
+
+            if (i < startingDayOfWeek) {
+                // Previous month days
+                dayNumber = daysInPrevMonth - startingDayOfWeek + i + 1;
+                dayDate = new Date(year, month - 1, dayNumber);
+                dayElement.classList.add('other-month');
+            } else if (dayCount <= daysInMonth) {
+                // Current month days
+                dayNumber = dayCount;
+                dayDate = new Date(year, month, dayNumber);
+                isCurrentMonth = true;
+                dayCount++;
+            } else {
+                // Next month days
+                dayNumber = nextMonthDayCount;
+                dayDate = new Date(year, month + 1, dayNumber);
+                dayElement.classList.add('other-month');
+                nextMonthDayCount++;
+            }
+
+            // Add day number
+            const dayNumberSpan = document.createElement('span');
+            dayNumberSpan.className = 'day-number';
+            dayNumberSpan.textContent = dayNumber;
+            dayElement.appendChild(dayNumberSpan);
+
+            // Check if it's today
+            const today = new Date();
+            if (this.isSameDay(dayDate, today) && isCurrentMonth) {
+                dayElement.classList.add('today');
+            }
+
+            // Check if it's selected
+            if (this.selectedDate && this.isSameDay(dayDate, this.selectedDate)) {
+                dayElement.classList.add('selected');
+            }
+
+            // Add event indicators
+            const dayEvents = this.getEventsForDate(dayDate);
+            if (dayEvents.length > 0) {
+                const indicatorContainer = document.createElement('div');
+                dayEvents.slice(0, 3).forEach(() => {
+                    const indicator = document.createElement('span');
+                    indicator.className = 'event-indicator';
+                    indicatorContainer.appendChild(indicator);
+                });
+                dayElement.appendChild(indicatorContainer);
+            }
+
+            // Add click event
+            dayElement.addEventListener('click', () => this.selectDate(dayDate));
+
+            calendarGrid.appendChild(dayElement);
+        }
+    }
+
+    updateMonthYear() {
+        const monthNames = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+        ];
+        
+        const monthYear = document.getElementById('monthYear');
+        monthYear.textContent = `${monthNames[this.currentDate.getMonth()]} ${this.currentDate.getFullYear()}`;
+    }
+
+    previousMonth() {
+        this.currentDate.setMonth(this.currentDate.getMonth() - 1);
+        this.renderCalendar();
+        this.updateMonthYear();
+    }
+
+    nextMonth() {
+        this.currentDate.setMonth(this.currentDate.getMonth() + 1);
+        this.renderCalendar();
+        this.updateMonthYear();
+    }
+
+    selectDate(date) {
+        this.selectedDate = new Date(date);
+        this.renderCalendar();
+        this.updateSelectedDate();
+        this.renderEvents();
+    }
+
+    updateSelectedDate() {
+        const selectedDateElement = document.getElementById('selectedDate');
+        if (this.selectedDate) {
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            };
+            selectedDateElement.textContent = this.selectedDate.toLocaleDateString('en-US', options);
+        } else {
+            selectedDateElement.textContent = 'Select a date';
+        }
+    }
+
+    renderEvents() {
+        const eventsList = document.getElementById('eventsList');
+        
+        if (!this.selectedDate) {
+            eventsList.innerHTML = '<p class="no-events">Select a date to view events</p>';
+            return;
+        }
+
+        const dayEvents = this.getEventsForDate(this.selectedDate);
+        
+        if (dayEvents.length === 0) {
+            eventsList.innerHTML = '<p class="no-events">No events for this day</p>';
+            return;
+        }
+
+        eventsList.innerHTML = '';
+        dayEvents.forEach(event => {
+            const eventElement = this.createEventElement(event);
+            eventsList.appendChild(eventElement);
+        });
+    }
+
+    createEventElement(event) {
+        const eventDiv = document.createElement('div');
+        eventDiv.className = `event-item ${event.category}`;
+        
+        eventDiv.innerHTML = `
+            <div class="event-title">${event.title}</div>
+            ${event.time ? `<div class="event-time">🕐 ${event.time}</div>` : ''}
+            ${event.description ? `<div class="event-description">${event.description}</div>` : ''}
+            <div class="event-actions">
+                <button class="edit-btn" onclick="calendar.editEvent('${event.id}')">Edit</button>
+                <button class="delete-btn" onclick="calendar.deleteEvent('${event.id}')">Delete</button>
+            </div>
+        `;
+        
+        return eventDiv;
+    }
+
+    openEventModal(event = null) {
+        if (!this.selectedDate && !event) {
+            alert('Please select a date first!');
+            return;
+        }
+
+        const modal = document.getElementById('eventModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const form = document.getElementById('eventForm');
+        
+        if (event) {
+            // Editing existing event
+            this.editingEventId = event.id;
+            modalTitle.textContent = 'Edit Event';
+            document.getElementById('eventTitle').value = event.title;
+            document.getElementById('eventTime').value = event.time || '';
+            document.getElementById('eventDescription').value = event.description || '';
+            document.getElementById('eventCategory').value = event.category || 'personal';
+        } else {
+            // Adding new event
+            this.editingEventId = null;
+            modalTitle.textContent = 'Add Event';
+            form.reset();
+        }
+        
+        modal.style.display = 'block';
+        document.getElementById('eventTitle').focus();
+    }
+
+    closeEventModal() {
+        const modal = document.getElementById('eventModal');
+        modal.style.display = 'none';
+        this.editingEventId = null;
+        document.getElementById('eventForm').reset();
+    }
+
+    saveEvent(e) {
+        e.preventDefault();
+        
+        const title = document.getElementById('eventTitle').value.trim();
+        const time = document.getElementById('eventTime').value;
+        const description = document.getElementById('eventDescription').value.trim();
+        const category = document.getElementById('eventCategory').value;
+        
+        if (!title) {
+            alert('Please enter an event title!');
+            return;
+        }
+
+        const eventData = {
+            id: this.editingEventId || this.generateId(),
+            title,
+            time,
+            description,
+            category,
+            date: this.selectedDate.toISOString().split('T')[0]
+        };
+
+        if (this.editingEventId) {
+            // Update existing event
+            const eventIndex = this.events.findIndex(event => event.id === this.editingEventId);
+            if (eventIndex !== -1) {
+                this.events[eventIndex] = eventData;
+            }
+        } else {
+            // Add new event
+            this.events.push(eventData);
+        }
+
+        this.saveEvents();
+        this.renderCalendar();
+        this.renderEvents();
+        this.closeEventModal();
+    }
+
+    editEvent(eventId) {
+        const event = this.events.find(event => event.id === eventId);
+        if (event) {
+            this.openEventModal(event);
+        }
+    }
+
+    deleteEvent(eventId) {
+        if (confirm('Are you sure you want to delete this event?')) {
+            this.events = this.events.filter(event => event.id !== eventId);
+            this.saveEvents();
+            this.renderCalendar();
+            this.renderEvents();
+        }
+    }
+
+    getEventsForDate(date) {
+        const dateString = date.toISOString().split('T')[0];
+        return this.events.filter(event => event.date === dateString)
+                         .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+    }
+
+    isSameDay(date1, date2) {
+        return date1.getDate() === date2.getDate() &&
+               date1.getMonth() === date2.getMonth() &&
+               date1.getFullYear() === date2.getFullYear();
+    }
+
+    generateId() {
+        return 'event_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    }
+
+    loadEvents() {
+        const saved = localStorage.getItem('calendarEvents');
+        return saved ? JSON.parse(saved) : [];
+    }
+
+    saveEvents() {
+        localStorage.setItem('calendarEvents', JSON.stringify(this.events));
+    }
+}
+
+// Initialize the calendar when the page loads
+let calendar;
+document.addEventListener('DOMContentLoaded', function() {
+    calendar = new CalendarEventManager();
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+    if (e.ctrlKey || e.metaKey) {
+        switch(e.key) {
+            case 'n':
+                e.preventDefault();
+                calendar.openEventModal();
+                break;
+            case 'ArrowLeft':
+                e.preventDefault();
+                calendar.previousMonth();
+                break;
+            case 'ArrowRight':
+                e.preventDefault();
+                calendar.nextMonth();
+                break;
+        }
+    }
+});
+
+// Additional utility functions
+function formatDate(date) {
+    return date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+    });
+}
+
+function formatTime(time) {
+    if (!time) return '';
+    const [hours, minutes] = time.split(':');
+    const hour12 = hours % 12 || 12;
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    return `${hour12}:${minutes} ${ampm}`;
+}
+
+// Export/Import functionality (bonus feature)
+function exportEvents() {
+    const dataStr = JSON.stringify(calendar.events, null, 2);
+    const dataBlob = new Blob([dataStr], {type: 'application/json'});
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'calendar-events.json';
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
+function importEvents(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const importedEvents = JSON.parse(e.target.result);
+            if (confirm('This will replace all existing events. Continue?')) {
+                calendar.events = importedEvents;
+                calendar.saveEvents();
+                calendar.renderCalendar();
+                calendar.renderEvents();
+                alert('Events imported successfully!');
+            }
+        } catch (error) {
+            alert('Error importing events: Invalid file format');
+        }
+    };
+    reader.readAsText(file);
+}
+    </script>
+</body>
+</html>

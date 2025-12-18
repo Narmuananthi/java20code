@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ResumeCraft — Builder (Option C)</title>
+
+<!-- html2pdf (PDF export) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.min.js"></script>
+
+<style>
+  :root{
+    --bg:#f3f4f6; --card:#fff; --muted:#6b7280; --radius:12px;
+    --pink:#ff4da6; --pink-600:#ff2f86;
+    --blue:#3b82f6; --blue-600:#2563eb;
+    --gold:#f59e0b; --gold-600:#d97706;
+    --accent:var(--pink);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial;background:var(--bg);color:#111}
+  .container{max-width:1200px;margin:18px auto;padding:18px}
+
+  /* NAV */
+  .navbar{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:var(--card);border-radius:14px;box-shadow:0 8px 28px rgba(2,6,23,0.06);position:sticky;top:12px;z-index:99}
+  .brand{font-weight:800;color:var(--accent);font-size:18px}
+  .nav-links{display:flex;gap:18px;list-style:none;margin:0;padding:0}
+  .nav-links a{text-decoration:none;color:var(--muted);padding:8px 10px;border-radius:8px}
+  .nav-links a:hover{color:#111;background:rgba(0,0,0,0.04)}
+  .hamburger{display:none;cursor:pointer;width:44px;height:44px;border-radius:10px;align-items:center;justify-content:center}
+  .hamburger span{display:block;width:22px;height:2px;background:var(--accent);margin:4px 0;border-radius:2px;transition:all .3s}
+  @media(max-width:900px){.nav-links{position:absolute;left:12px;right:12px;top:72px;background:var(--card);flex-direction:column;padding:12px;border-radius:12px;transform:translateY(-20px);opacity:0;pointer-events:none;transition:all .25s;box-shadow:0 10px 30px rgba(2,6,23,0.08)} .nav-links.show{transform:translateY(0);opacity:1;pointer-events:auto} .hamburger{display:flex}}
+
+  /* HERO */
+  .hero{display:flex;gap:24px;align-items:center;padding:28px 0}
+  .hero-left{flex:1}
+  .title{font-size:26px;margin:0 0 6px}
+  .subtitle{color:var(--muted);margin:0 0 12px}
+  .btn{border:none;padding:10px 14px;border-radius:8px;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.ghost{background:transparent;border:1px solid #eaeaea}
+
+  /* templates */
+  .templates-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+
+  .card{background:var(--card);padding:12px;border-radius:10px;box-shadow:0 8px 30px rgba(2,6,23,0.06);overflow:hidden}
+  .template-img{width:100%;height:140px;object-fit:cover;border-radius:8px}
+  .template-footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+
+  /* builder layout */
+  .builder{display:flex;gap:18px;margin-top:18px}
+  .panel{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 8px 30px rgba(2,6,23,0.06)}
+  .form{flex:1;min-width:280px;max-width:520px}
+  .preview{flex:1;min-width:320px}
+  label{display:block;font-weight:700;margin:10px 0 6px;color:var(--muted);font-size:13px}
+  input[type="text"],input[type="email"],textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e7ea;font-size:14px}
+  input[type="file"]{padding:6px}
+  textarea{min-height:70px;resize:vertical}
+
+  .row{display:flex;gap:10px}
+  .small{font-size:13px;color:var(--muted)}
+
+  /* profile cropper */
+  .cropper {
+    width:160px;height:160px;border-radius:50%;overflow:hidden;position:relative;margin-bottom:8px;border:6px solid #fff;box-shadow:0 8px 30px rgba(2,6,23,0.08);
+    background-size:cover;background-position:center center;background-repeat:no-repeat;cursor:grab;
+  }
+  .cropper.grabbing{cursor:grabbing}
+  .zoom-range{width:100%}
+
+  /* resume template (the large one + others can share layout) */
+  .resume-template{display:flex;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 20px 60px rgba(2,6,23,0.08)}
+  .resume-left{width:34%;background:#f4f4f4;padding:22px}
+  .resume-right{width:66%;padding:26px}
+  .profile-block{text-align:center}
+  .profile-name{font-size:32px;font-weight:900;margin:0}
+  .profile-role{color:var(--muted);font-weight:700;margin-top:6px}
+  .section-title{display:inline-block;background:var(--accent);color:#fff;padding:6px 10px;border-radius:6px;font-weight:800;margin:18px 0 8px}
+  .left-card{background:#fff;padding:12px;border-radius:8px;margin-bottom:12px;box-shadow:0 8px 20px rgba(2,6,23,0.03)}
+  .muted{color:var(--muted)}
+  .exp-item{margin-bottom:10px}
+  .skill{margin:8px 0}
+  .bar{height:8px;background:#eee;border-radius:999px;overflow:hidden}
+  .bar-fill{height:100%;background:var(--accent);border-radius:999px;width:70%}
+  .lang-line{display:flex;align-items:center;gap:10px;margin:8px 0}
+  .hobby{display:inline-block;background:#eee;padding:6px 10px;border-radius:8px;margin:6px;font-size:13px}
+
+  /* draggable sections */
+  .draggable-list{display:flex;flex-direction:column;gap:8px}
+  .drag-handle{cursor:grab;padding:8px;border-radius:8px;background:linear-gradient(180deg,#fff,#f7f7f7);border:1px dashed #eee}
+
+  /* theme picker */
+  .themes{display:flex;gap:8px;align-items:center}
+  .theme-swatch{width:28px;height:28px;border-radius:8px;cursor:pointer;border:2px solid rgba(0,0,0,0.06)}
+
+  /* responsive */
+  @media(max-width:1000px){.builder{flex-direction:column}.resume-left,.resume-right{width:100%}.hero{flex-direction:column}}
+  @media(max-width:640px){.row{flex-direction:column}}
+</style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- NAV -->
+    <nav class="navbar">
+      <div class="brand">ResumeCraft</div>
+
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#templates" onclick="closeMenu()">Templates</a></li>
+        <li><a href="#builder" onclick="closeMenu()">Builder</a></li>
+        <li><a href="#footer" onclick="closeMenu()">Contact</a></li>
+      </ul>
+
+      <div class="row" style="align-items:center;gap:12px">
+        <div class="themes small" title="Theme">
+          <div class="theme-swatch" id="swRed" style="background:var(--pink)" onclick="setTheme('red')"></div>
+          <div class="theme-swatch" id="swBlue" style="background:var(--blue)" onclick="setTheme('blue')"></div>
+          <div class="theme-swatch" id="swGold" style="background:var(--gold)" onclick="setTheme('gold')"></div>
+        </div>
+
+        <div class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="Toggle menu" role="button">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-left">
+        <h3 class="title">Multi-template Resume Builder — includes your custom layout</h3>
+        <div class="subtitle">Upload photo, crop it, reorder sections, choose a theme, save or share and export to PDF.</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn primary" onclick="document.getElementById('templates').scrollIntoView({behavior:'smooth'})">Choose Template</button>
+          <button class="btn ghost" onclick="document.getElementById('builder').scrollIntoView({behavior:'smooth'})">Open Builder</button>
+        </div>
+      </div>
+      <div><img src="https://images.unsplash.com/photo-1521737604893-d14cc237f11d?q=80&w=1200&auto=format&fit=crop" style="width:260px;border-radius:10px;box-shadow:0 10px 30px rgba(2,6,23,0.08)" alt="hero"></div>
+    </section>
+
+    <!-- TEMPLATES -->
+    <section id="templates" style="margin-top:18px">
+      <h4 class="small">Templates</h4>
+      <div class="templates-grid" id="templatesGrid"></div>
+    </section>
+
+    <!-- BUILDER -->
+    <section id="builder" style="margin-top:18px">
+      <div class="builder">
+
+        <!-- FORM -->
+        <div class="panel form">
+          <h4>Fill details</h4>
+
+          <label>Full name</label>
+          <input id="fullName" type="text" placeholder="Thomas Smith">
+
+          <label>Job Title</label>
+          <input id="jobTitle" type="text" placeholder="Graphic & Web Designer">
+
+          <label>About / Summary</label>
+          <textarea id="about" placeholder="Short professional summary..."></textarea>
+
+          <div class="row">
+            <div style="flex:1">
+              <label>Email</label>
+              <input id="email" type="email" placeholder="you@example.com">
+            </div>
+            <div style="flex:1">
+              <label>Phone</label>
+              <input id="phone" type="text" placeholder="+1 555 000 1111">
+            </div>
+          </div>
+
+          <label>Address</label>
+          <input id="address" type="text" placeholder="1173 Valley Street, Camden, NJ">
+
+          <label>Experience (each line: Title | Company | Years | ShortDesc)</label>
+          <textarea id="experience" placeholder="Web Designer | Company Name | 2018- present | Built..."></textarea>
+
+          <label>Education (each line: Degree | Institution | Years)</label>
+          <textarea id="education" placeholder="Master Of Creativearts | University | 2018- present"></textarea>
+
+          <label>Skills (comma separated, optionally 'Name:90')</label>
+          <input id="skills" type="text" placeholder="HTML:90,CSS:80,Photoshop:70">
+
+          <label>Languages (comma separated 'English:75')</label>
+          <input id="languages" type="text" placeholder="English:75,Spanish:60">
+
+          <label>Hobbies (comma separated)</label>
+          <input id="hobbies" type="text" placeholder="Writing,Photography,Traveling">
+
+          <label>References (one per line: Name | details)</label>
+          <textarea id="references"></textarea>
+
+          <label>Awards (one per line)</label>
+          <textarea id="awards"></textarea>
+
+          <label>Profile Photo (drag to position, zoom with slider)</label>
+          <input id="photoInput" type="file" accept="image/*">
+          <div style="display:flex;gap:10px;align-items:center;margin-top:8px">
+            <div id="cropper" class="cropper" title="Drag to position image"></div>
+            <div style="flex:1">
+              <div class="small">Zoom</div>
+              <input id="zoom" class="zoom-range" type="range" min="50" max="250" value="100">
+            </div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+            <button id="generate" class="btn primary">Generate Preview</button>
+            <button id="saveLocal" class="btn">Save (Local)</button>
+            <button id="share" class="btn">Create Share Link</button>
+            <button id="download" class="btn">Export PDF</button>
+            <button id="reset" class="btn ghost">Reset</button>
+          </div>
+        </div>
+
+        <!-- PREVIEW -->
+        <div class="panel preview" id="previewPanel">
+          <h4 style="margin:0 0 8px">Live Preview — drag sections to reorder</h4>
+
+          <div id="resumeArea" class="resume-template" role="region" aria-label="Resume preview">
+            <div class="resume-left">
+              <div class="profile-block" style="padding-top:10px">
+                <div id="previewCrop" class="cropper" style="margin:0 auto 10px;background-size:cover;background-position:center center;background-image:url('https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=800&auto=format&fit=crop')"></div>
+                <div id="previewName" class="profile-name">THOMAS <span style="color:var(--accent)">SMITH</span></div>
+                <div id="previewRole" class="profile-role">Graphic & Web Designer</div>
+              </div>
+
+              <div class="left-card">
+                <div class="section-title">CONTACT ME</div>
+                <p id="pPhone" class="muted small">+91 00000 00000</p>
+                <p id="pEmail" class="muted small">you@example.com</p>
+                <p id="pAddress" class="muted small">Address here</p>
+              </div>
+
+              <div class="left-card">
+                <div class="section-title">REFERENCES</div>
+                <div id="pReferences" class="small muted">Michael R. Magee — 4418 Bobcat Drive</div>
+              </div>
+
+              <div class="left-card">
+                <div class="section-title">AWARDS</div>
+                <div id="pAwards" class="small muted">Best UI Designer Award — 2016</div>
+              </div>
+            </div>
+
+            <div class="resume-right">
+              <div id="sectionsList" class="draggable-list" aria-dropeffect="move">
+                <!-- Sections will be injected as draggable cards -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <footer id="footer" style="margin-top:18px;text-align:center;color:var(--muted);font-size:13px">© ResumeCraft — Option C • Responsive • Animated • Exportable</footer>
+  </div>
+
+<script>
+/* ----------------- App State & Helpers ----------------- */
+const templates = [
+  {id:'custom', name:'Your Uploaded Layout', img:'../IMAGES/resume.jpg'}, // the image you uploaded lives at this path on the environment
+  {id:'modern', name:'Modern', img:'../IMAGES/resume.jpg'},
+  {id:'minimal', name:'Minimal', img:'../IMAGES/resume.jpg'}
+];
+
+const state = {
+  theme: localStorage.getItem('rc_theme') || 'red',
+  resumeData: null,
+  crop: {imgUrl:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=800&auto=format&fit=crop', posX:50, posY:50, size:100}
+};
+
+function setCSSAccent(accent){
+  if(accent==='red'){ document.documentElement.style.setProperty('--accent', getComputedStyle(document.documentElement).getPropertyValue('--pink')); }
+  if(accent==='blue'){ document.documentElement.style.setProperty('--accent', getComputedStyle(document.documentElement).getPropertyValue('--blue')); }
+  if(accent==='gold'){ document.documentElement.style.setProperty('--accent', getComputedStyle(document.documentElement).getPropertyValue('--gold')); }
+  state.theme = accent; localStorage.setItem('rc_theme', accent);
+}
+setCSSAccent(state.theme);
+
+/* ----------------- Navbar / Templates rendering ----------------- */
+const templatesGrid = document.getElementById('templatesGrid');
+function renderTemplates(){
+  templatesGrid.innerHTML = '';
+  templates.forEach(t=>{
+    const el = document.createElement('div'); el.className='card';
+    el.innerHTML = `<img class="template-img" src="${t.img}" alt="${t.name}"><div class="template-footer"><div><strong>${t.name}</strong></div><div><button class="btn" onclick="useTemplate('${t.id}')">Use</button></div></div>`;
+    templatesGrid.appendChild(el);
+  });
+}
+renderTemplates();
+
+function useTemplate(id){
+  // select template: for now our main preview is built for 'custom' style; others can adjust CSS if needed
+  alert('Selected template: ' + id + '. The preview uses the uploaded "Your Uploaded Layout" template by default.');
+  document.getElementById('builder').scrollIntoView({behavior:'smooth'});
+}
+
+/* ----------------- Hamburger menu ----------------- */
+const navLinks = document.getElementById('navLinks');
+const hamburger = document.getElementById('hamburger');
+function toggleMenu(){
+  navLinks.classList.toggle('show');
+  hamburger.classList.toggle('active');
+  const spans = hamburger.querySelectorAll('span');
+  if(hamburger.classList.contains('active')){
+    spans[0].style.transform='translateY(7px) rotate(45deg)';
+    spans[1].style.opacity='0';
+    spans[2].style.transform='translateY(-7px) rotate(-45deg)';
+  } else { spans.forEach(s=>{s.style.transform=''; s.style.opacity=''}); }
+}
+function closeMenu(){ navLinks.classList.remove('show'); hamburger.classList.remove('active'); hamburger.querySelectorAll('span').forEach(s=>{s.style.transform='';s.style.opacity=''}); }
+
+/* ----------------- Theme pickers ----------------- */
+document.getElementById('swRed').addEventListener('click', ()=>setCSSAccent('red'));
+document.getElementById('swBlue').addEventListener('click', ()=>setCSSAccent('blue'));
+document.getElementById('swGold').addEventListener('click', ()=>setCSSAccent('gold'));
+
+/* ----------------- Cropper (background-position + zoom) ----------------- */
+const cropper = document.getElementById('cropper');
+const previewCrop = document.getElementById('previewCrop');
+const photoInput = document.getElementById('photoInput');
+const zoom = document.getElementById('zoom');
+
+function setCropBackground(url){
+  state.crop.imgUrl = url;
+  cropper.style.backgroundImage = `url('${url}')`;
+  cropper.style.backgroundPosition = `${state.crop.posX}% ${state.crop.posY}%`;
+  cropper.style.backgroundSize = `${state.crop.size}%`;
+  previewCrop.style.backgroundImage = `url('${url}')`;
+  previewCrop.style.backgroundPosition = `${state.crop.posX}% ${state.crop.posY}%`;
+  previewCrop.style.backgroundSize = `${state.crop.size}%`;
+}
+setCropBackground(state.crop.imgUrl);
+
+photoInput.addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const url = URL.createObjectURL(f);
+  setCropBackground(url);
+});
+
+// pan by dragging
+let dragging=false, startX=0, startY=0, startPosX=50, startPosY=50;
+cropper.addEventListener('mousedown', (ev)=>{
+  dragging=true; cropper.classList.add('grabbing');
+  startX=ev.clientX; startY=ev.clientY; startPosX=state.crop.posX; startPosY=state.crop.posY;
+});
+window.addEventListener('mouseup', ()=>{dragging=false; cropper.classList.remove('grabbing')});
+window.addEventListener('mousemove', (ev)=>{
+  if(!dragging) return;
+  const dx = ev.clientX - startX, dy = ev.clientY - startY;
+  // convert pixel drag to percent (approx)
+  const container = cropper.getBoundingClientRect();
+  const pctX = startPosX + (dx / container.width) * 100;
+  const pctY = startPosY + (dy / container.height) * 100;
+  state.crop.posX = Math.max(0, Math.min(100, pctX));
+  state.crop.posY = Math.max(0, Math.min(100, pctY));
+  cropper.style.backgroundPosition = `${state.crop.posX}% ${state.crop.posY}%`;
+  previewCrop.style.backgroundPosition = `${state.crop.posX}% ${state.crop.posY}%`;
+});
+
+// zoom slider
+zoom.addEventListener('input', ()=> {
+  state.crop.size = parseInt(zoom.value);
+  cropper.style.backgroundSize = `${state.crop.size}%`;
+  previewCrop.style.backgroundSize = `${state.crop.size}%`;
+});
+
+/* ----------------- Drag & Reorder Sections ----------------- */
+const sectionsList = document.getElementById('sectionsList');
+
+// initial sections order/definitions
+let sections = [
+  {id:'about', title:'ABOUT ME', render: ()=>`<p id="rAboutPreview" class="muted small"></p>`},
+  {id:'experience', title:'JOB EXPERIENCE', render: ()=>`<div id="rExperiencePreview"></div>`},
+  {id:'education', title:'EDUCATION', render: ()=>`<div id="rEducationPreview"></div>`},
+  {id:'skills', title:'SKILLS', render: ()=>`<div id="rSkillsPreview"></div>`},
+  {id:'languages', title:'LANGUAGES', render: ()=>`<div id="rLangPreview"></div>`},
+  {id:'hobbies', title:'HOBBIES', render: ()=>`<div id="rHobbiesPreview"></div>`}
+];
+
+function renderSections(){
+  sectionsList.innerHTML = '';
+  sections.forEach((s, idx)=>{
+    const wrap = document.createElement('div'); wrap.className='drag-handle card'; wrap.draggable=true; wrap.dataset.id=s.id;
+    wrap.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><strong>${s.title}</strong><small class="small">drag</small></div><div style="margin-top:8px">${s.render()}</div>`;
+    // drag events
+    wrap.addEventListener('dragstart', ev=>{ ev.dataTransfer.setData('text/plain', s.id); wrap.style.opacity='0.4' });
+    wrap.addEventListener('dragend', ()=>{ wrap.style.opacity='1' });
+    wrap.addEventListener('dragover', ev=>ev.preventDefault());
+    wrap.addEventListener('drop', ev=>{
+      ev.preventDefault();
+      const draggedId = ev.dataTransfer.getData('text/plain');
+      const targetId = s.id;
+      reorderSections(draggedId, targetId);
+    });
+    sectionsList.appendChild(wrap);
+  });
+}
+function reorderSections(draggedId, targetId){
+  const draggedIndex = sections.findIndex(s=>s.id===draggedId);
+  const targetIndex = sections.findIndex(s=>s.id===targetId);
+  if(draggedIndex<0 || targetIndex<0) return;
+  const [item] = sections.splice(draggedIndex,1);
+  sections.splice(targetIndex,0,item);
+  renderSections();
+  // persist ordering
+  saveStateToLocal();
+}
+renderSections();
+
+/* ----------------- Fill Preview from Form ----------------- */
+const fullName = document.getElementById('fullName'), jobTitle = document.getElementById('jobTitle'), about = document.getElementById('about');
+const email = document.getElementById('email'), phone = document.getElementById('phone'), address = document.getElementById('address');
+const experienceEl = document.getElementById('experience'), educationEl = document.getElementById('education');
+const skillsEl = document.getElementById('skills'), languagesEl = document.getElementById('languages'), hobbiesEl = document.getElementById('hobbies');
+const refsEl = document.getElementById('references'), awardsEl = document.getElementById('awards');
+
+function updatePreview(){
+  // name + role
+  const nameVal = (fullName.value.trim() || 'THOMAS SMITH').split(' ');
+  const first = nameVal.shift() || ''; const rest = nameVal.join(' ') || '';
+  document.getElementById('previewName').innerHTML = `${escapeHtml(first)} <span style="color:var(--accent)">${escapeHtml(rest)}</span>`;
+  document.getElementById('previewRole').textContent = jobTitle.value.trim() || 'Graphic & Web Designer';
+
+  // contact
+  document.getElementById('pPhone').textContent = phone.value.trim() || '+91 00000 00000';
+  document.getElementById('pEmail').textContent = email.value.trim() || 'you@example.com';
+  document.getElementById('pAddress').textContent = address.value.trim() || 'Address here';
+
+  // references + awards
+  pReferences.innerHTML = (refsEl.value.trim() || 'Michael R. Magee — 4418 Bobcat Drive').split('\n').filter(Boolean).map(r=>`<p class="small"><strong>${escapeHtml(r.split('|')[0]||r)}</strong><br><span class="muted small">${escapeHtml(r.split('|')[1]||'')}</span></p>`).join('');
+  pAwards.innerHTML = (awardsEl.value.trim() || 'Best UI Designer Award — 2016').split('\n').filter(Boolean).map(a=>`<div class="small muted">${escapeHtml(a)}</div>`).join('');
+
+  // update visible sections content by id; we render inside section placeholders created in renderSections
+  // about
+  const aboutNode = document.getElementById('rAboutPreview'); if(aboutNode) aboutNode.textContent = about.value.trim() || 'Short professional summary.';
+  // experience
+  const expNode = document.getElementById('rExperiencePreview'); if(expNode){
+    expNode.innerHTML = (experienceEl.value.trim() || 'Web Designer | Company Name | 2018 - Present | Built responsive websites.').split('\n').filter(Boolean).map(line=>{
+      const p = line.split('|').map(s=>s.trim());
+      return `<div class="exp-item"><h5 style="margin:0">${escapeHtml(p[0]||'Job Title')}</h5><div class="muted small">${escapeHtml(p[1]||'Company')} • ${escapeHtml(p[2]||'Years')}</div><p class="muted small" style="margin-top:6px">${escapeHtml(p[3]||'Description...')}</p></div>`;
+    }).join('');
+  }
+  // education
+  const eduNode = document.getElementById('rEducationPreview'); if(eduNode){
+    eduNode.innerHTML = (educationEl.value.trim() || 'Master Of Creativearts | University Name | 2018 - Present').split('\n').filter(Boolean).map(line=>{
+      const p = line.split('|').map(s=>s.trim());
+      return `<div class="exp-item"><h5 style="margin:0">${escapeHtml(p[0]||'Degree')}</h5><div class="muted small">${escapeHtml(p[1]||'School')} • ${escapeHtml(p[2]||'Years')}</div></div>`;
+    }).join('');
+  }
+  // skills
+  const skillsNode = document.getElementById('rSkillsPreview'); if(skillsNode){
+    skillsNode.innerHTML = (skillsEl.value.trim() || 'Microsoft Word:85,Web Designing:70').split(',').map(s=>{
+      const [name,val] = s.split(':').map(x=>x.trim());
+      const pct = Math.max(5, Math.min(100, parseInt(val)||80));
+      return `<div class="skill"><div class="small" style="font-weight:800">${escapeHtml(name||s)}</div><div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
+    }).join('');
+  }
+  // languages
+  const langNode = document.getElementById('rLangPreview'); if(langNode){
+    langNode.innerHTML = (languagesEl.value.trim() || 'English:75,Spanish:50').split(',').map(l=>{
+      const [ln,v] = l.split(':').map(x=>x.trim()); const pct = Math.max(5, Math.min(100, parseInt(v)||60));
+      return `<div class="lang-line"><div class="small" style="font-weight:800">${escapeHtml(ln)}</div><div style="flex:1" class="bar"><div class="bar-fill" style="width:${pct}%"></div></div><div class="small muted">${pct}%</div></div>`;
+    }).join('');
+  }
+  // hobbies
+  const hobbiesNode = document.getElementById('rHobbiesPreview'); if(hobbiesNode){
+    hobbiesNode.innerHTML = (hobbiesEl.value.trim() || 'Writing,Photography').split(',').filter(Boolean).map(h=>`<span class="hobby">${escapeHtml(h)}</span>`).join('');
+  }
+
+  // crop preview backgrounds are already updated via cropper handlers
+}
+
+// wire inputs to update in real-time (some)
+[fullName, jobTitle, about, email, phone, address, experienceEl, educationEl, skillsEl, languagesEl, hobbiesEl, refsEl, awardsEl].forEach(el=>{
+  el.addEventListener('input', updatePreview);
+});
+
+/* ----------------- Sections injection and initial render ----------------- */
+// create placeholders used by updatePreview inside sectionsList via renderSections earlier but ensure ids exist before update
+function ensurePlaceholders(){
+  // when renderSections runs it creates placeholders with ids we expect (rAboutPreview, rExperiencePreview, etc)
+  renderSections();
+  updatePreview();
+}
+ensurePlaceholders();
+
+/* ----------------- actions: generate, save, share, download, reset ----------------- */
+document.getElementById('generate').addEventListener('click', ()=>{
+  // copy crop state to previewCrop and previewCrop will show
+  previewCrop.style.backgroundImage = cropper.style.backgroundImage;
+  previewCrop.style.backgroundPosition = cropper.style.backgroundPosition;
+  previewCrop.style.backgroundSize = cropper.style.backgroundSize;
+  // also set cropper to preview small one
+  updatePreview();
+  saveStateToLocal();
+  window.scrollTo({top: document.getElementById('previewPanel').offsetTop - 20, behavior:'smooth'});
+});
+
+document.getElementById('saveLocal').addEventListener('click', ()=>{
+  saveStateToLocal();
+  alert('Saved to localStorage.');
+});
+
+document.getElementById('share').addEventListener('click', ()=>{
+  const data = exportData();
+  const encoded = encodeURIComponent(JSON.stringify(data));
+  const shareUrl = location.origin + location.pathname + '#data=' + encoded;
+  // try navigator.share or fallback to copy
+  if(navigator.share){
+    navigator.share({title:'My Resume', text:'My resume created with ResumeCraft', url:shareUrl}).catch(()=>{ navigator.clipboard.writeText(shareUrl).then(()=>alert('Share link copied'))});
+  } else {
+    navigator.clipboard.writeText(shareUrl).then(()=>alert('Share link copied to clipboard!'));
+  }
+});
+
+document.getElementById('download').addEventListener('click', async ()=>{
+  // before export ensure cropped image is rendered into element so pdf shows circular photo properly
+  await renderCroppedProfileToCanvas();
+  // small UI tweak: clone resumeArea to avoid layout issues and scale for A4
+  const element = document.getElementById('resumeArea');
+  const opt = { margin:0.2, filename:(fullName.value.trim()||'Resume') + '.pdf', image:{type:'jpeg',quality:0.98}, html2canvas:{scale:2,useCORS:true}, jsPDF:{unit:'in',format:'a4',orientation:'portrait'} };
+  html2pdf().set(opt).from(element).save();
+});
+
+document.getElementById('reset').addEventListener('click', ()=>{
+  if(!confirm('Reset all fields to default?')) return;
+  document.querySelectorAll('input[type=text],input[type=email],textarea').forEach(i=>i.value='');
+  zoom.value = 100; state.crop = {imgUrl:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=800&auto=format&fit=crop', posX:50, posY:50, size:100};
+  setCropBackground(state.crop.imgUrl);
+  updatePreview();
+  saveStateToLocal();
+});
+
+/* ----------------- Export/import: localStorage + share link ----------------- */
+function exportData(){
+  return {
+    fullName: fullName.value, jobTitle: jobTitle.value, about: about.value, email: email.value, phone: phone.value, address: address.value,
+    experience: experienceEl.value, education: educationEl.value, skills: skillsEl.value, languages: languagesEl.value, hobbies: hobbiesEl.value,
+    references: refsEl.value, awards: awardsEl.value, crop: state.crop, theme: state.theme, sectionsOrder: sections.map(s=>s.id)
+  };
+}
+function importData(obj){
+  if(!obj) return;
+  fullName.value = obj.fullName||''; jobTitle.value = obj.jobTitle||''; about.value = obj.about||''; email.value = obj.email||''; phone.value = obj.phone||''; address.value = obj.address||'';
+  experienceEl.value = obj.experience||''; educationEl.value = obj.education||''; skillsEl.value = obj.skills||''; languagesEl.value = obj.languages||''; hobbiesEl.value = obj.hobbies||'';
+  refsEl.value = obj.references||''; awardsEl.value = obj.awards||'';
+  if(obj.crop) state.crop = obj.crop;
+  setCropBackground(state.crop.imgUrl);
+  zoom.value = state.crop.size||100;
+  if(obj.theme) setCSSAccent(obj.theme);
+  if(Array.isArray(obj.sectionsOrder)){
+    // reorder sections to match
+    const newOrder = []; obj.sectionsOrder.forEach(id=>{const s=sections.find(x=>x.id===id); if(s) newOrder.push(s)});
+    // include any missing
+    sections.forEach(s=>{ if(!newOrder.includes(s)) newOrder.push(s) });
+    sections = newOrder; renderSections();
+  }
+  updatePreview();
+}
+
+/* load from localStorage on start */
+function saveStateToLocal(){
+  localStorage.setItem('rc_resume', JSON.stringify(exportData()));
+}
+function loadFromLocal(){
+  const raw = localStorage.getItem('rc_resume');
+  if(!raw) return false;
+  try{ importData(JSON.parse(raw)); return true; } catch(e){console.warn(e); return false; }
+}
+loadFromLocal();
+
+/* read share link from URL if present */
+function loadFromShare(){
+  if(!location.hash) return false;
+  const m = location.hash.match(/data=(.*)$/);
+  if(!m) return false;
+  try{
+    const obj = JSON.parse(decodeURIComponent(m[1]));
+    importData(obj);
+    alert('Loaded resume from share link.');
+    return true;
+  } catch(e){ console.warn(e); return false; }
+}
+loadFromShare();
+
+/* ----------------- Render crop to canvas (for PDF) ----------------- */
+async function renderCroppedProfileToCanvas(){
+  // draw cropped circular image into the previewCrop element using canvas and set as background-image
+  const url = state.crop.imgUrl;
+  if(!url) return;
+  const img = await loadImage(url);
+  // compute cropping based on background-size and position (percentage)
+  const sizePct = state.crop.size/100; // background-size as percent relative to element
+  const el = cropper;
+  const elW = el.clientWidth, elH = el.clientHeight;
+  // background-size in pixels:
+  const bWidth = img.width * (state.crop.size/100); // approximate since background-size uses percent of original? We assume direct scaling of original
+  // Instead we draw by calculating scale relative to element:
+  // We'll draw the image scaled so that img occupies 'size%' of element width in pixels = elW * (size/100)
+  const drawWidth = elW * (state.crop.size/100), drawHeight = img.height * (drawWidth / img.width);
+  // The background-position percent tells center point; compute offset
+  const posX = state.crop.posX/100, posY = state.crop.posY/100;
+  // We'll compute the visible rectangle on the scaled image that aligns to element center:
+  // center of scaled image in element coordinates:
+  const centerX = drawWidth * posX, centerY = drawHeight * posY;
+  // top-left of visible area:
+  const sx = centerX - elW/2, sy = centerY - elH/2;
+  // create canvas
+  const canvas = document.createElement('canvas'); canvas.width = elW; canvas.height = elH;
+  const ctx = canvas.getContext('2d');
+  // draw scaled image with offset
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(img, -sx, -sy, drawWidth, drawHeight);
+  // create circular mask (clip) and get dataURL
+  // We want to keep the circle transparent outside; for PDF we will show as circle on white background so just keep whole image with circle
+  // Convert to data URL
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+  // apply to previewCrop background as final rendered image (so html2pdf captures it)
+  previewCrop.style.backgroundImage = `url('${dataUrl}')`;
+  cropper.style.backgroundImage = `url('${dataUrl}')`;
+  return dataUrl;
+}
+function loadImage(src){ return new Promise((res,rej)=>{ const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>res(i); i.onerror=rej; i.src=src; }); }
+
+/* ----------------- utility escape html ----------------- */
+function escapeHtml(str){ return String(str||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* ----------------- initial populate of preview placeholders in sectionsList */
+renderSections(); // create placeholders for content
+updatePreview(); // initial fill
+
+/* nice: update preview also when user stops typing (debounce) */
+let debounceTimer;
+[fullName, jobTitle, about, email, phone, address, experienceEl, educationEl, skillsEl, languagesEl, hobbiesEl].forEach(el=>{
+  el.addEventListener('input', ()=>{ clearTimeout(debounceTimer); debounceTimer=setTimeout(()=>{ updatePreview(); saveStateToLocal(); }, 300); });
+});
+
+</script>
+</body>
+</html>

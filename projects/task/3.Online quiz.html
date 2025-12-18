@@ -1,0 +1,2351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizzyLand | Fun Learning for Kids</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Nunito:wght@400;600;700&display=swap">
+    <style>
+        /* ===== CSS Variables & Reset ===== */
+        :root {
+            --primary-blue: #4A90E2;
+            --secondary-blue: #357ABD;
+            --light-blue: #E3F2FD;
+            --primary-pink: #FF6B8B;
+            --secondary-pink: #FF4C6D;
+            --light-pink: #FFE6EC;
+            --primary-green: #4CAF50;
+            --secondary-green: #3D8B40;
+            --light-green: #E8F5E9;
+            --primary-yellow: #FFD166;
+            --secondary-yellow: #FFC043;
+            --light-yellow: #FFF9E6;
+            --primary-purple: #9C27B0;
+            --secondary-purple: #7B1FA2;
+            --light-purple: #F3E5F5;
+            --bg-light: #F8F9FF;
+            --text-dark: #333333;
+            --text-gray: #666666;
+            --shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 15px 30px rgba(0, 0, 0, 0.15);
+            --radius: 20px;
+            --radius-sm: 12px;
+            --transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #E3F2FD 0%, #FFF9E6 50%, #FFE6EC 100%);
+            color: var(--text-dark);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, h4, .logo {
+            font-family: 'Comic Neue', cursive;
+            font-weight: 700;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* ===== Custom Cursor ===== */
+        .custom-cursor {
+            position: fixed;
+            width: 40px;
+            height: 40px;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: transform 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.2));
+        }
+
+        .cursor-inner {
+            width: 10px;
+            height: 10px;
+            background: var(--primary-pink);
+            border-radius: 50%;
+            position: absolute;
+        }
+
+        .cursor-outer {
+            width: 30px;
+            height: 30px;
+            border: 2px solid var(--primary-blue);
+            border-radius: 50%;
+            position: absolute;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+        }
+
+        /* ===== Loader ===== */
+        .loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary-blue), var(--primary-pink));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+        }
+
+        .loader.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .loader-bubble {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 50%;
+            position: relative;
+            animation: bubbleFloat 1.5s infinite alternate;
+        }
+
+        .loader-bubble:before, .loader-bubble:after {
+            content: '';
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+        }
+
+        .loader-bubble:before {
+            width: 30px;
+            height: 30px;
+            top: -15px;
+            left: 20px;
+            opacity: 0.8;
+            animation: bubbleFloat 1.5s infinite alternate 0.3s;
+        }
+
+        .loader-bubble:after {
+            width: 20px;
+            height: 20px;
+            bottom: -10px;
+            right: 15px;
+            opacity: 0.6;
+            animation: bubbleFloat 1.5s infinite alternate 0.6s;
+        }
+
+        @keyframes bubbleFloat {
+            0% { transform: translateY(0) scale(1); }
+            100% { transform: translateY(-20px) scale(1.05); }
+        }
+
+        .loader-text {
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            margin-top: 30px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+            animation: colorChange 3s infinite;
+        }
+
+        @keyframes colorChange {
+            0%, 100% { color: white; }
+            33% { color: var(--light-yellow); }
+            66% { color: var(--light-green); }
+        }
+
+        /* ===== Floating Elements ===== */
+        .floating-element {
+            position: absolute;
+            z-index: -1;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .shape-1 {
+            width: 100px;
+            height: 100px;
+            background: var(--primary-blue);
+            border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
+            top: 10%;
+            left: 5%;
+            animation-delay: 0s;
+            opacity: 0.1;
+        }
+
+        .shape-2 {
+            width: 150px;
+            height: 150px;
+            background: var(--primary-pink);
+            border-radius: 50%;
+            top: 15%;
+            right: 8%;
+            animation-delay: 1s;
+            opacity: 0.1;
+        }
+
+        .shape-3 {
+            width: 80px;
+            height: 80px;
+            background: var(--primary-yellow);
+            border-radius: 20% 80% 20% 80% / 80% 20% 80% 20%;
+            bottom: 20%;
+            left: 10%;
+            animation-delay: 2s;
+            opacity: 0.1;
+        }
+
+        .shape-4 {
+            width: 120px;
+            height: 120px;
+            background: var(--primary-green);
+            border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
+            bottom: 15%;
+            right: 5%;
+            animation-delay: 3s;
+            opacity: 0.1;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(10deg); }
+        }
+
+        /* ===== Header ===== */
+        header {
+            padding: 20px 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            color: var(--primary-blue);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: transform var(--transition);
+        }
+
+        .logo:hover {
+            transform: scale(1.05);
+        }
+
+        .logo-icon {
+            color: var(--primary-pink);
+            animation: spin 20s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+
+        .nav-link {
+            color: var(--text-dark);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1rem;
+            padding: 10px 20px;
+            border-radius: 50px;
+            transition: all var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-link:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.5s;
+        }
+
+        .nav-link:hover:before {
+            left: 100%;
+        }
+
+        .nav-link:hover {
+            color: var(--primary-blue);
+            background: var(--light-blue);
+            transform: translateY(-3px);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--primary-yellow);
+            cursor: pointer;
+            transition: transform var(--transition);
+        }
+
+        .theme-toggle:hover {
+            transform: rotate(30deg);
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.8rem;
+            color: var(--primary-blue);
+            cursor: pointer;
+        }
+
+        /* ===== Hero Section ===== */
+        .hero {
+            padding: 100px 0;
+            text-align: center;
+            position: relative;
+        }
+
+        .hero-content {
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-title {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, var(--primary-blue), var(--primary-pink), var(--primary-yellow));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: titleGlow 3s infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            0% { filter: drop-shadow(0 0 5px rgba(74, 144, 226, 0.5)); }
+            100% { filter: drop-shadow(0 0 20px rgba(255, 107, 139, 0.5)); }
+        }
+
+        .hero-subtitle {
+            font-size: 1.5rem;
+            color: var(--text-gray);
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+
+        .hero-btns {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 18px 40px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all var(--transition);
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover:before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+            color: white;
+            box-shadow: var(--shadow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--primary-blue);
+            border: 3px solid var(--primary-blue);
+        }
+
+        .btn-secondary:hover {
+            background: var(--light-blue);
+            transform: translateY(-5px) scale(1.05);
+        }
+
+        .hero-animation {
+            margin-top: 60px;
+            height: 200px;
+            position: relative;
+        }
+
+        .character {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background: var(--primary-yellow);
+            border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: white;
+            animation: bounce 2s infinite alternate;
+            box-shadow: var(--shadow);
+        }
+
+        .character:nth-child(1) {
+            background: var(--primary-blue);
+            left: 20%;
+            animation-delay: 0s;
+        }
+
+        .character:nth-child(2) {
+            background: var(--primary-pink);
+            left: 40%;
+            animation-delay: 0.3s;
+        }
+
+        .character:nth-child(3) {
+            background: var(--primary-green);
+            left: 60%;
+            animation-delay: 0.6s;
+        }
+
+        .character:nth-child(4) {
+            background: var(--primary-purple);
+            left: 80%;
+            animation-delay: 0.9s;
+        }
+
+        @keyframes bounce {
+            0% { transform: translateY(0) scale(1); }
+            100% { transform: translateY(-20px) scale(1.1); }
+        }
+
+        /* ===== Categories Section ===== */
+        .categories {
+            padding: 80px 0;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: var(--radius);
+            margin: 40px 0;
+        }
+
+        .section-title {
+            font-size: 3rem;
+            text-align: center;
+            margin-bottom: 60px;
+            color: var(--primary-blue);
+            position: relative;
+        }
+
+        .section-title:after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 5px;
+            background: linear-gradient(90deg, var(--primary-blue), var(--primary-pink));
+            border-radius: 5px;
+        }
+
+        .categories-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+        }
+
+        .category-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 30px;
+            text-align: center;
+            transition: all var(--transition);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .category-card:hover {
+            transform: translateY(-15px) scale(1.03);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .category-card:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: var(--primary-blue);
+            transition: height var(--transition);
+        }
+
+        .category-card:hover:before {
+            height: 100%;
+            opacity: 0.1;
+        }
+
+        .category-icon {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            transition: transform var(--transition);
+        }
+
+        .category-card:hover .category-icon {
+            transform: scale(1.2) rotate(10deg);
+        }
+
+        .category-name {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            color: var(--text-dark);
+        }
+
+        .category-desc {
+            color: var(--text-gray);
+            margin-bottom: 20px;
+        }
+
+        .category-count {
+            display: inline-block;
+            background: var(--light-blue);
+            color: var(--primary-blue);
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+
+        /* Math category */
+        .category-math .category-icon { color: var(--primary-blue); }
+        .category-math:before { background: var(--primary-blue); }
+
+        /* Science category */
+        .category-science .category-icon { color: var(--primary-green); }
+        .category-science:before { background: var(--primary-green); }
+
+        /* English category */
+        .category-english .category-icon { color: var(--primary-pink); }
+        .category-english:before { background: var(--primary-pink); }
+
+        /* GK category */
+        .category-gk .category-icon { color: var(--primary-yellow); }
+        .category-gk:before { background: var(--primary-yellow); }
+
+        /* History category */
+        .category-history .category-icon { color: var(--primary-purple); }
+        .category-history:before { background: var(--primary-purple); }
+
+        /* Animals category */
+        .category-animals .category-icon { color: var(--secondary-green); }
+        .category-animals:before { background: var(--secondary-green); }
+
+        /* ===== Quiz Interface ===== */
+        .quiz-interface {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary-blue), var(--primary-pink));
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .quiz-interface.active {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .quiz-container {
+            background: white;
+            max-width: 800px;
+            margin: 50px auto;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+        }
+
+        .quiz-header {
+            padding: 30px;
+            background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .quiz-category {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .quiz-info {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .quiz-timer {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
+        .quiz-progress {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .quiz-body {
+            padding: 40px;
+        }
+
+        .question-number {
+            font-size: 1.2rem;
+            color: var(--primary-blue);
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .question-text {
+            font-size: 1.8rem;
+            margin-bottom: 30px;
+            line-height: 1.4;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .option {
+            padding: 20px;
+            background: var(--bg-light);
+            border: 3px solid transparent;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option:hover {
+            transform: translateX(10px);
+            background: white;
+            border-color: var(--primary-blue);
+        }
+
+        .option.selected {
+            background: var(--light-blue);
+            border-color: var(--primary-blue);
+            transform: translateX(10px);
+        }
+
+        .option.correct {
+            background: var(--light-green);
+            border-color: var(--primary-green);
+            color: var(--primary-green);
+        }
+
+        .option.incorrect {
+            background: var(--light-pink);
+            border-color: var(--primary-pink);
+            color: var(--primary-pink);
+        }
+
+        .option-letter {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary-blue);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .option.selected .option-letter {
+            background: var(--secondary-blue);
+        }
+
+        .option.correct .option-letter {
+            background: var(--primary-green);
+        }
+
+        .option.incorrect .option-letter {
+            background: var(--primary-pink);
+        }
+
+        .quiz-controls {
+            display: flex;
+            justify-content: space-between;
+            padding: 30px;
+            background: var(--bg-light);
+            border-top: 2px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-quiz {
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all var(--transition);
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-quiz:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-quiz-prev {
+            background: var(--light-blue);
+            color: var(--primary-blue);
+        }
+
+        .btn-quiz-next {
+            background: var(--primary-blue);
+            color: white;
+        }
+
+        .btn-quiz-submit {
+            background: var(--primary-green);
+            color: white;
+        }
+
+        .btn-quiz-exit {
+            background: var(--primary-pink);
+            color: white;
+        }
+
+        /* ===== Results Modal ===== */
+        .results-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .results-modal.active {
+            display: flex;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .results-container {
+            background: white;
+            max-width: 600px;
+            width: 100%;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            text-align: center;
+            animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .results-header {
+            padding: 40px;
+            background: linear-gradient(135deg, var(--primary-green), var(--secondary-green));
+            color: white;
+        }
+
+        .results-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            animation: bounce 1s infinite alternate;
+        }
+
+        .results-title {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .results-score {
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin: 20px 0;
+        }
+
+        .results-body {
+            padding: 40px;
+        }
+
+        .result-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat {
+            background: var(--bg-light);
+            padding: 20px;
+            border-radius: var(--radius-sm);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-blue);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--text-gray);
+            font-size: 0.9rem;
+        }
+
+        .results-message {
+            font-size: 1.3rem;
+            color: var(--text-gray);
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .results-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .btn-result {
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all var(--transition);
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-result:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-again {
+            background: var(--primary-blue);
+            color: white;
+        }
+
+        .btn-home {
+            background: var(--light-blue);
+            color: var(--primary-blue);
+        }
+
+        /* ===== Achievements ===== */
+        .achievements {
+            padding: 80px 0;
+        }
+
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 30px;
+            margin-top: 50px;
+        }
+
+        .achievement-card {
+            background: white;
+            padding: 30px;
+            border-radius: var(--radius);
+            text-align: center;
+            transition: all var(--transition);
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .achievement-card:hover {
+            transform: translateY(-10px) scale(1.05);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .achievement-card.locked {
+            opacity: 0.5;
+            filter: grayscale(1);
+        }
+
+        .achievement-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            color: var(--primary-yellow);
+        }
+
+        .achievement-card.locked .achievement-icon {
+            color: var(--text-gray);
+        }
+
+        .achievement-name {
+            font-size: 1.4rem;
+            margin-bottom: 10px;
+        }
+
+        .achievement-desc {
+            color: var(--text-gray);
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+
+        .achievement-progress {
+            height: 8px;
+            background: var(--bg-light);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-blue), var(--primary-pink));
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+
+        .progress-text {
+            font-size: 0.8rem;
+            color: var(--text-gray);
+        }
+
+        /* ===== Footer ===== */
+        footer {
+            background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+            color: white;
+            padding: 60px 0 30px;
+            margin-top: 80px;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 40px;
+            margin-bottom: 50px;
+        }
+
+        .footer-col h3 {
+            font-size: 1.8rem;
+            margin-bottom: 25px;
+            color: var(--light-yellow);
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 15px;
+        }
+
+        .footer-links a {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .footer-links a:hover {
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .social-links {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .social-link {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .social-link:hover {
+            background: white;
+            color: var(--primary-blue);
+            transform: translateY(-5px);
+        }
+
+        .copyright {
+            text-align: center;
+            padding-top: 30px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+        }
+
+        /* ===== Responsive Design ===== */
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: white;
+                flex-direction: column;
+                padding: 20px;
+                box-shadow: var(--shadow);
+                border-radius: 0 0 var(--radius) var(--radius);
+            }
+
+            .nav-links.active {
+                display: flex;
+            }
+
+            .mobile-menu-btn {
+                display: block;
+            }
+
+            .hero-title {
+                font-size: 2.5rem;
+            }
+
+            .hero-subtitle {
+                font-size: 1.2rem;
+            }
+
+            .section-title {
+                font-size: 2.2rem;
+            }
+
+            .quiz-header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+
+            .quiz-controls {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .results-buttons {
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .hero-title {
+                font-size: 2rem;
+            }
+
+            .btn {
+                padding: 15px 25px;
+                font-size: 1rem;
+            }
+
+            .section-title {
+                font-size: 1.8rem;
+            }
+
+            .result-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Custom Cursor -->
+    <div class="custom-cursor" id="customCursor">
+        <div class="cursor-inner"></div>
+        <div class="cursor-outer"></div>
+    </div>
+
+    <!-- Loader -->
+    <div class="loader" id="loader">
+        <div class="loader-bubble"></div>
+        <div class="loader-text">QuizzyLand</div>
+    </div>
+
+    <!-- Floating Elements -->
+    <div class="floating-element shape-1"></div>
+    <div class="floating-element shape-2"></div>
+    <div class="floating-element shape-3"></div>
+    <div class="floating-element shape-4"></div>
+
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <a href="#" class="logo">
+                    <i class="fas fa-brain logo-icon"></i>
+                    QuizzyLand
+                </a>
+                
+                <nav class="nav-links" id="navLinks">
+                    <a href="#home" class="nav-link">Home</a>
+                    <a href="#categories" class="nav-link">Categories</a>
+                    <a href="#achievements" class="nav-link">Achievements</a>
+                    <a href="#footer" class="nav-link">Contact</a>
+                </nav>
+                
+                <div class="header-actions">
+                    <button class="theme-toggle" id="themeToggle">
+                        <i class="fas fa-sun"></i>
+                    </button>
+                    <button class="mobile-menu-btn" id="mobileMenuBtn">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <div class="container">
+            <div class="hero-content">
+                <h1 class="hero-title">Welcome to QuizzyLand!</h1>
+                <p class="hero-subtitle">Where learning becomes an adventure! Challenge yourself with fun quizzes, earn rewards, and become a quiz master!</p>
+                
+                <div class="hero-btns">
+                    <button class="btn btn-primary" id="startQuizBtn">
+                        <i class="fas fa-play"></i>
+                        Start Quiz Adventure
+                    </button>
+                    <button class="btn btn-secondary" id="exploreBtn">
+                        <i class="fas fa-compass"></i>
+                        Explore Categories
+                    </button>
+                </div>
+                
+                <div class="hero-animation">
+                    <div class="character">🔢</div>
+                    <div class="character">🔬</div>
+                    <div class="character">📚</div>
+                    <div class="character">🌟</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Categories Section -->
+    <section class="categories" id="categories">
+        <div class="container">
+            <h2 class="section-title">Choose Your Adventure</h2>
+            <div class="categories-grid" id="categoriesGrid">
+                <!-- Categories will be populated by JavaScript -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Achievements Section -->
+    <section class="achievements" id="achievements">
+        <div class="container">
+            <h2 class="section-title">Your Achievements</h2>
+            <div class="achievements-grid" id="achievementsGrid">
+                <!-- Achievements will be populated by JavaScript -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Quiz Interface -->
+    <div class="quiz-interface" id="quizInterface">
+        <div class="quiz-container">
+            <div class="quiz-header">
+                <div class="quiz-category" id="quizCategory">Mathematics</div>
+                <div class="quiz-info">
+                    <div class="quiz-timer" id="quizTimer">00:30</div>
+                    <div class="quiz-progress" id="quizProgress">Question 1/10</div>
+                </div>
+            </div>
+            
+            <div class="quiz-body">
+                <div class="question-number" id="questionNumber">Question 1</div>
+                <div class="question-text" id="questionText">What is 5 + 7?</div>
+                
+                <div class="options-grid" id="optionsGrid">
+                    <!-- Options will be populated by JavaScript -->
+                </div>
+            </div>
+            
+            <div class="quiz-controls">
+                <button class="btn-quiz btn-quiz-prev" id="prevBtn">
+                    <i class="fas fa-arrow-left"></i>
+                    Previous
+                </button>
+                <div>
+                    <button class="btn-quiz btn-quiz-exit" id="exitBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                        Exit Quiz
+                    </button>
+                    <button class="btn-quiz btn-quiz-next" id="nextBtn">
+                        Next Question
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                    <button class="btn-quiz btn-quiz-submit" id="submitBtn" style="display: none;">
+                        <i class="fas fa-paper-plane"></i>
+                        Submit Quiz
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Modal -->
+    <div class="results-modal" id="resultsModal">
+        <div class="results-container">
+            <div class="results-header">
+                <div class="results-icon">🏆</div>
+                <h2 class="results-title">Quiz Completed!</h2>
+                <div class="results-score" id="finalScore">85%</div>
+                <p id="resultMessage">Awesome! You're a quiz master!</p>
+            </div>
+            
+            <div class="results-body">
+                <div class="result-stats">
+                    <div class="stat">
+                        <div class="stat-value" id="correctAnswers">8</div>
+                        <div class="stat-label">Correct Answers</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="totalQuestions">10</div>
+                        <div class="stat-label">Total Questions</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="timeSpent">2:30</div>
+                        <div class="stat-label">Time Spent</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="pointsEarned">850</div>
+                        <div class="stat-label">Points Earned</div>
+                    </div>
+                </div>
+                
+                <p class="results-message" id="detailedMessage">You answered 8 out of 10 questions correctly. Great job! Keep practicing to improve your score!</p>
+                
+                <div class="results-buttons">
+                    <button class="btn-result btn-again" id="playAgainBtn">
+                        <i class="fas fa-redo"></i>
+                        Play Again
+                    </button>
+                    <button class="btn-result btn-home" id="goHomeBtn">
+                        <i class="fas fa-home"></i>
+                        Back to Home
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer id="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-col">
+                    <h3>QuizzyLand</h3>
+                    <p>Making learning fun through interactive quizzes for kids of all ages!</p>
+                    <div class="social-links">
+                        <a href="#" class="social-link"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="social-link"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="social-link"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="social-link"><i class="fab fa-youtube"></i></a>
+                    </div>
+                </div>
+                
+                <div class="footer-col">
+                    <h3>Quick Links</h3>
+                    <ul class="footer-links">
+                        <li><a href="#home"><i class="fas fa-home"></i> Home</a></li>
+                        <li><a href="#categories"><i class="fas fa-th-large"></i> Categories</a></li>
+                        <li><a href="#achievements"><i class="fas fa-trophy"></i> Achievements</a></li>
+                        <li><a href="#"><i class="fas fa-star"></i> Daily Challenge</a></li>
+                    </ul>
+                </div>
+                
+                <div class="footer-col">
+                    <h3>Parents Zone</h3>
+                    <ul class="footer-links">
+                        <li><a href="#"><i class="fas fa-shield-alt"></i> Safety Guide</a></li>
+                        <li><a href="#"><i class="fas fa-chart-line"></i> Progress Reports</a></li>
+                        <li><a href="#"><i class="fas fa-cogs"></i> Parental Controls</a></li>
+                        <li><a href="#"><i class="fas fa-question-circle"></i> FAQ</a></li>
+                    </ul>
+                </div>
+                
+                <div class="footer-col">
+                    <h3>Contact Us</h3>
+                    <ul class="footer-links">
+                        <li><a href="#"><i class="fas fa-envelope"></i> help@quizzyland.com</a></li>
+                        <li><a href="#"><i class="fas fa-phone"></i> +1 (555) 123-4567</a></li>
+                        <li><a href="#"><i class="fas fa-map-marker-alt"></i> 123 Learning St, EduCity</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="copyright">
+                <p>&copy; 2023 QuizzyLand. All rights reserved. | Designed with ❤️ for kids everywhere!</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // ====== Quiz Data ======
+        const quizDatabase = {
+            math: {
+                title: "Mathematics",
+                icon: "fas fa-calculator",
+                color: "#4A90E2",
+                questions: [
+                    {
+                        question: "What is 5 + 7?",
+                        options: ["10", "11", "12", "13"],
+                        correct: 2,
+                        explanation: "5 + 7 equals 12. You can count: 5, 6, 7, 8, 9, 10, 11, 12!"
+                    },
+                    {
+                        question: "How many sides does a triangle have?",
+                        options: ["2", "3", "4", "5"],
+                        correct: 1,
+                        explanation: "A triangle has 3 sides. 'Tri' means three!"
+                    },
+                    {
+                        question: "What is 10 - 4?",
+                        options: ["5", "6", "7", "8"],
+                        correct: 1,
+                        explanation: "10 - 4 equals 6. If you have 10 cookies and eat 4, you have 6 left!"
+                    },
+                    {
+                        question: "Which number comes after 15?",
+                        options: ["14", "15", "16", "17"],
+                        correct: 2,
+                        explanation: "After 15 comes 16. Counting goes: ...14, 15, 16, 17..."
+                    },
+                    {
+                        question: "What is half of 10?",
+                        options: ["2", "5", "8", "10"],
+                        correct: 1,
+                        explanation: "Half of 10 is 5. 5 + 5 = 10!"
+                    }
+                ]
+            },
+            science: {
+                title: "Science",
+                icon: "fas fa-flask",
+                color: "#4CAF50",
+                questions: [
+                    {
+                        question: "What planet do we live on?",
+                        options: ["Mars", "Earth", "Jupiter", "Venus"],
+                        correct: 1,
+                        explanation: "We live on planet Earth. It's the third planet from the Sun!"
+                    },
+                    {
+                        question: "What do plants need to grow?",
+                        options: ["Water", "Sunlight", "Air", "All of the above"],
+                        correct: 3,
+                        explanation: "Plants need water, sunlight, and air (carbon dioxide) to grow!"
+                    },
+                    {
+                        question: "Which animal can fly?",
+                        options: ["Dog", "Cat", "Bird", "Fish"],
+                        correct: 2,
+                        explanation: "Birds can fly! They have wings and feathers."
+                    },
+                    {
+                        question: "What is H2O?",
+                        options: ["Air", "Fire", "Water", "Earth"],
+                        correct: 2,
+                        explanation: "H2O is the scientific name for water!"
+                    },
+                    {
+                        question: "What do we breathe in?",
+                        options: ["Oxygen", "Carbon Dioxide", "Nitrogen", "Helium"],
+                        correct: 0,
+                        explanation: "We breathe in oxygen. Our bodies need it to work!"
+                    }
+                ]
+            },
+            english: {
+                title: "English",
+                icon: "fas fa-book",
+                color: "#FF6B8B",
+                questions: [
+                    {
+                        question: "Which word is a noun?",
+                        options: ["Run", "Quickly", "Dog", "Beautiful"],
+                        correct: 2,
+                        explanation: "'Dog' is a noun. Nouns are names of people, places, or things."
+                    },
+                    {
+                        question: "What is the opposite of 'hot'?",
+                        options: ["Warm", "Cold", "Spicy", "Sweet"],
+                        correct: 1,
+                        explanation: "The opposite of 'hot' is 'cold'!"
+                    },
+                    {
+                        question: "Complete: The cat ___ on the mat.",
+                        options: ["sit", "sits", "sitting", "sat"],
+                        correct: 1,
+                        explanation: "The correct sentence is: 'The cat sits on the mat.'"
+                    },
+                    {
+                        question: "Which word starts with 'B'?",
+                        options: ["Apple", "Cat", "Ball", "Dog"],
+                        correct: 2,
+                        explanation: "'Ball' starts with the letter B!"
+                    },
+                    {
+                        question: "What punctuation ends a question?",
+                        options: [".", ",", "!", "?"],
+                        correct: 3,
+                        explanation: "A question mark (?) ends a question."
+                    }
+                ]
+            },
+            animals: {
+                title: "Animals",
+                icon: "fas fa-paw",
+                color: "#3D8B40",
+                questions: [
+                    {
+                        question: "Which animal says 'meow'?",
+                        options: ["Dog", "Cat", "Cow", "Duck"],
+                        correct: 1,
+                        explanation: "Cats say 'meow'! Dogs say 'woof'."
+                    },
+                    {
+                        question: "Which animal has a trunk?",
+                        options: ["Elephant", "Giraffe", "Lion", "Monkey"],
+                        correct: 0,
+                        explanation: "Elephants have long trunks to drink water and grab food!"
+                    },
+                    {
+                        question: "Where do fish live?",
+                        options: ["In trees", "In water", "In caves", "In nests"],
+                        correct: 1,
+                        explanation: "Fish live in water. They have gills to breathe underwater!"
+                    },
+                    {
+                        question: "Which animal hibernates in winter?",
+                        options: ["Bear", "Elephant", "Kangaroo", "Zebra"],
+                        correct: 0,
+                        explanation: "Bears hibernate (sleep deeply) during winter!"
+                    },
+                    {
+                        question: "What animal gives us milk?",
+                        options: ["Chicken", "Cow", "Sheep", "Horse"],
+                        correct: 1,
+                        explanation: "Cows give us milk, which we use to make cheese, yogurt, and more!"
+                    }
+                ]
+            }
+        };
+
+        const categories = [
+            { id: 'math', name: 'Mathematics', icon: 'fas fa-calculator', desc: 'Numbers, shapes, and fun calculations!', count: 5 },
+            { id: 'science', name: 'Science', icon: 'fas fa-flask', desc: 'Discover the wonders of our world!', count: 5 },
+            { id: 'english', name: 'English', icon: 'fas fa-book', desc: 'Words, grammar, and reading fun!', count: 5 },
+            { id: 'animals', name: 'Animals', icon: 'fas fa-paw', desc: 'Learn about amazing creatures!', count: 5 },
+            { id: 'gk', name: 'General Knowledge', icon: 'fas fa-globe', desc: 'Interesting facts about everything!', count: 5 },
+            { id: 'history', name: 'History', icon: 'fas fa-landmark', desc: 'Journey through time!', count: 5 }
+        ];
+
+        const achievements = [
+            { id: 1, name: 'First Quiz', desc: 'Complete your first quiz', icon: 'fas fa-star', progress: 100, total: 1, unlocked: true },
+            { id: 2, name: 'Math Wizard', desc: 'Score 100% in Math quiz', icon: 'fas fa-calculator', progress: 80, total: 100, unlocked: false },
+            { id: 3, name: 'Science Explorer', desc: 'Complete 5 Science quizzes', icon: 'fas fa-flask', progress: 2, total: 5, unlocked: false },
+            { id: 4, name: 'Speed Demon', desc: 'Complete a quiz in under 2 minutes', icon: 'fas fa-bolt', progress: 0, total: 1, unlocked: false },
+            { id: 5, name: 'Perfect Score', desc: 'Get 10/10 in any quiz', icon: 'fas fa-trophy', progress: 0, total: 1, unlocked: false },
+            { id: 6, name: 'Marathon Runner', desc: 'Complete 10 quizzes', icon: 'fas fa-running', progress: 3, total: 10, unlocked: false }
+        ];
+
+        // ====== Game State ======
+        let currentQuiz = null;
+        let currentCategory = null;
+        let currentQuestion = 0;
+        let userAnswers = [];
+        let score = 0;
+        let timeLeft = 30;
+        let timerInterval = null;
+        let totalTime = 0;
+        let gameState = {
+            totalQuizzes: 3,
+            totalCorrect: 15,
+            totalPoints: 1250,
+            achievements: achievements
+        };
+
+        // ====== DOM Elements ======
+        const loader = document.getElementById('loader');
+        const customCursor = document.getElementById('customCursor');
+        const navLinks = document.getElementById('navLinks');
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const themeToggle = document.getElementById('themeToggle');
+        const categoriesGrid = document.getElementById('categoriesGrid');
+        const achievementsGrid = document.getElementById('achievementsGrid');
+        const quizInterface = document.getElementById('quizInterface');
+        const resultsModal = document.getElementById('resultsModal');
+        const startQuizBtn = document.getElementById('startQuizBtn');
+        const exploreBtn = document.getElementById('exploreBtn');
+
+        // Quiz elements
+        const quizCategory = document.getElementById('quizCategory');
+        const quizTimer = document.getElementById('quizTimer');
+        const quizProgress = document.getElementById('quizProgress');
+        const questionNumber = document.getElementById('questionNumber');
+        const questionText = document.getElementById('questionText');
+        const optionsGrid = document.getElementById('optionsGrid');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const submitBtn = document.getElementById('submitBtn');
+        const exitBtn = document.getElementById('exitBtn');
+
+        // Results elements
+        const finalScore = document.getElementById('finalScore');
+        const resultMessage = document.getElementById('resultMessage');
+        const correctAnswers = document.getElementById('correctAnswers');
+        const totalQuestions = document.getElementById('totalQuestions');
+        const timeSpent = document.getElementById('timeSpent');
+        const pointsEarned = document.getElementById('pointsEarned');
+        const detailedMessage = document.getElementById('detailedMessage');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+        const goHomeBtn = document.getElementById('goHomeBtn');
+
+        // ====== Custom Cursor ======
+        document.addEventListener('mousemove', (e) => {
+            customCursor.style.left = e.pageX + 'px';
+            customCursor.style.top = e.pageY + 'px';
+            
+            // Interactive elements cursor effect
+            const target = e.target;
+            if (target.matches('.btn, .category-card, .option, .achievement-card, .nav-link')) {
+                customCursor.style.transform = 'translate(-50%, -50%) scale(1.5)';
+            } else {
+                customCursor.style.transform = 'translate(-50%, -50%) scale(1)';
+            }
+        });
+
+        // ====== Loader ======
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                loader.classList.add('hidden');
+                initializePage();
+            }, 2000);
+        });
+
+        // ====== Initialize Page ======
+        function initializePage() {
+            renderCategories();
+            renderAchievements();
+            loadGameState();
+            
+            // Add confetti effect to start button
+            startQuizBtn.addEventListener('mouseenter', () => {
+                createConfetti(startQuizBtn);
+            });
+            
+            // Add sound effects
+            initializeSounds();
+        }
+
+        // ====== Sound Effects ======
+        function initializeSounds() {
+            // Create audio context for sound effects
+            try {
+                window.AudioContext = window.AudioContext || window.webkitAudioContext;
+                window.audioContext = new AudioContext();
+            } catch (e) {
+                console.log("Web Audio API not supported");
+            }
+        }
+
+        function playSound(type) {
+            if (!window.audioContext) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            switch(type) {
+                case 'correct':
+                    oscillator.frequency.setValueAtTime(523.25, audioContext.currentTime); // C5
+                    break;
+                case 'incorrect':
+                    oscillator.frequency.setValueAtTime(349.23, audioContext.currentTime); // F4
+                    break;
+                case 'click':
+                    oscillator.frequency.setValueAtTime(659.25, audioContext.currentTime); // E5
+                    break;
+                case 'complete':
+                    // Play a little melody
+                    playMelody();
+                    return;
+            }
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        function playMelody() {
+            const notes = [659.25, 783.99, 880.00, 1046.50]; // E5, G5, A5, C6
+            const times = [0, 0.2, 0.4, 0.6];
+            
+            notes.forEach((note, i) => {
+                setTimeout(() => {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.setValueAtTime(note, audioContext.currentTime);
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.3);
+                }, times[i] * 1000);
+            });
+        }
+
+        // ====== Confetti Effect ======
+        function createConfetti(element) {
+            const rect = element.getBoundingClientRect();
+            const colors = ['#4A90E2', '#FF6B8B', '#4CAF50', '#FFD166', '#9C27B0'];
+            
+            for (let i = 0; i < 20; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.cssText = `
+                    position: fixed;
+                    width: 10px;
+                    height: 10px;
+                    background: ${colors[Math.floor(Math.random() * colors.length)]};
+                    border-radius: 2px;
+                    top: ${rect.top + rect.height/2}px;
+                    left: ${rect.left + rect.width/2}px;
+                    z-index: 1000;
+                    pointer-events: none;
+                `;
+                
+                document.body.appendChild(confetti);
+                
+                const angle = Math.random() * Math.PI * 2;
+                const velocity = 2 + Math.random() * 3;
+                const vx = Math.cos(angle) * velocity;
+                const vy = Math.sin(angle) * velocity;
+                
+                let x = rect.left + rect.width/2;
+                let y = rect.top + rect.height/2;
+                let opacity = 1;
+                
+                const animate = () => {
+                    x += vx;
+                    y += vy;
+                    vy += 0.1; // gravity
+                    opacity -= 0.02;
+                    
+                    confetti.style.left = x + 'px';
+                    confetti.style.top = y + 'px';
+                    confetti.style.opacity = opacity;
+                    
+                    if (opacity > 0) {
+                        requestAnimationFrame(animate);
+                    } else {
+                        confetti.remove();
+                    }
+                };
+                
+                animate();
+            }
+        }
+
+        // ====== Render Categories ======
+        function renderCategories() {
+            categoriesGrid.innerHTML = categories.map(cat => `
+                <div class="category-card category-${cat.id}" data-category="${cat.id}">
+                    <div class="category-icon">
+                        <i class="${cat.icon}"></i>
+                    </div>
+                    <h3 class="category-name">${cat.name}</h3>
+                    <p class="category-desc">${cat.desc}</p>
+                    <div class="category-count">${cat.count} Quizzes</div>
+                </div>
+            `).join('');
+            
+            // Add event listeners to category cards
+            document.querySelectorAll('.category-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const categoryId = card.dataset.category;
+                    startQuiz(categoryId);
+                    playSound('click');
+                });
+                
+                // Add hover animation
+                card.addEventListener('mouseenter', () => {
+                    card.style.transform = 'translateY(-15px) scale(1.03)';
+                });
+                
+                card.addEventListener('mouseleave', () => {
+                    if (!card.classList.contains('selected')) {
+                        card.style.transform = '';
+                    }
+                });
+            });
+        }
+
+        // ====== Render Achievements ======
+        function renderAchievements() {
+            achievementsGrid.innerHTML = gameState.achievements.map(ach => `
+                <div class="achievement-card ${ach.unlocked ? '' : 'locked'}">
+                    <div class="achievement-icon">
+                        <i class="${ach.icon}"></i>
+                    </div>
+                    <h3 class="achievement-name">${ach.name}</h3>
+                    <p class="achievement-desc">${ach.desc}</p>
+                    ${!ach.unlocked ? `
+                        <div class="achievement-progress">
+                            <div class="progress-bar" style="width: ${(ach.progress/ach.total)*100}%"></div>
+                        </div>
+                        <div class="progress-text">${ach.progress}/${ach.total}</div>
+                    ` : '<div class="progress-text">✓ Unlocked!</div>'}
+                </div>
+            `).join('');
+        }
+
+        // ====== Quiz Functions ======
+        function startQuiz(categoryId) {
+            currentCategory = categoryId;
+            currentQuiz = quizDatabase[categoryId];
+            
+            if (!currentQuiz) {
+                // If quiz doesn't exist in database, create a random one
+                currentQuiz = {
+                    title: categories.find(c => c.id === categoryId).name,
+                    questions: generateRandomQuestions(categoryId)
+                };
+            }
+            
+            currentQuestion = 0;
+            userAnswers = new Array(currentQuiz.questions.length).fill(null);
+            score = 0;
+            timeLeft = 30;
+            totalTime = 0;
+            
+            // Show quiz interface
+            quizInterface.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            
+            // Update quiz info
+            quizCategory.textContent = currentQuiz.title;
+            quizCategory.style.color = currentQuiz.color || '#4A90E2';
+            
+            // Start timer
+            startTimer();
+            
+            // Load first question
+            loadQuestion();
+            
+            // Play start sound
+            playSound('click');
+        }
+
+        function generateRandomQuestions(categoryId) {
+            // Generate random questions based on category
+            const questions = [];
+            const questionTemplates = {
+                math: [
+                    { q: "What is {{a}} + {{b}}?", options: [], correct: 0 },
+                    { q: "What is {{a}} - {{b}}?", options: [], correct: 0 },
+                    { q: "How many sides does a {{shape}} have?", options: [], correct: 0 }
+                ],
+                science: [
+                    { q: "What is the color of {{item}}?", options: [], correct: 0 },
+                    { q: "Is {{item}} solid, liquid, or gas?", options: [], correct: 0 }
+                ]
+            };
+            
+            // Generate 5 random questions
+            for (let i = 0; i < 5; i++) {
+                questions.push({
+                    question: `Sample question ${i+1} for ${categoryId}`,
+                    options: ['Option A', 'Option B', 'Option C', 'Option D'],
+                    correct: Math.floor(Math.random() * 4),
+                    explanation: 'This is a sample explanation.'
+                });
+            }
+            
+            return questions;
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            
+            updateTimerDisplay();
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                totalTime++;
+                updateTimerDisplay();
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    if (currentQuestion < currentQuiz.questions.length - 1) {
+                        nextQuestion();
+                    } else {
+                        submitQuiz();
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            quizTimer.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Color change warning
+            if (timeLeft <= 10) {
+                quizTimer.style.background = 'rgba(255, 107, 139, 0.3)';
+                quizTimer.style.animation = 'pulse 1s infinite';
+            } else {
+                quizTimer.style.background = 'rgba(255, 255, 255, 0.2)';
+                quizTimer.style.animation = '';
+            }
+        }
+
+        function loadQuestion() {
+            const question = currentQuiz.questions[currentQuestion];
+            
+            // Update progress
+            questionNumber.textContent = `Question ${currentQuestion + 1}`;
+            questionText.textContent = question.question;
+            quizProgress.textContent = `Question ${currentQuestion + 1}/${currentQuiz.questions.length}`;
+            
+            // Update buttons
+            prevBtn.style.display = currentQuestion === 0 ? 'none' : 'flex';
+            nextBtn.style.display = currentQuestion === currentQuiz.questions.length - 1 ? 'none' : 'flex';
+            submitBtn.style.display = currentQuestion === currentQuiz.questions.length - 1 ? 'flex' : 'none';
+            
+            // Load options
+            optionsGrid.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+            
+            question.options.forEach((option, index) => {
+                const optionElement = document.createElement('div');
+                optionElement.className = 'option';
+                if (userAnswers[currentQuestion] === index) {
+                    optionElement.classList.add('selected');
+                }
+                
+                optionElement.innerHTML = `
+                    <div class="option-letter">${letters[index]}</div>
+                    <div class="option-text">${option}</div>
+                `;
+                
+                optionElement.addEventListener('click', () => selectOption(index));
+                optionsGrid.appendChild(optionElement);
+            });
+            
+            // Reset timer for new question
+            timeLeft = 30;
+            updateTimerDisplay();
+        }
+
+        function selectOption(optionIndex) {
+            // Mark all options as not selected
+            document.querySelectorAll('.option').forEach(opt => {
+                opt.classList.remove('selected', 'correct', 'incorrect');
+            });
+            
+            // Mark selected option
+            const selectedOption = document.querySelectorAll('.option')[optionIndex];
+            selectedOption.classList.add('selected');
+            
+            // Store answer
+            userAnswers[currentQuestion] = optionIndex;
+            
+            // Play selection sound
+            playSound('click');
+            
+            // Auto-advance after selection (optional)
+            // setTimeout(() => {
+            //     if (currentQuestion < currentQuiz.questions.length - 1) {
+            //         nextQuestion();
+            //     }
+            // }, 1000);
+        }
+
+        function nextQuestion() {
+            if (currentQuestion < currentQuiz.questions.length - 1) {
+                currentQuestion++;
+                loadQuestion();
+                playSound('click');
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                loadQuestion();
+                playSound('click');
+            }
+        }
+
+        function submitQuiz() {
+            clearInterval(timerInterval);
+            
+            // Calculate score
+            score = 0;
+            currentQuiz.questions.forEach((question, index) => {
+                if (userAnswers[index] === question.correct) {
+                    score++;
+                }
+            });
+            
+            // Calculate points (score * 100 + time bonus)
+            const timeBonus = Math.max(0, 300 - totalTime); // Bonus for faster completion
+            const points = (score * 100) + timeBonus;
+            
+            // Update game state
+            gameState.totalQuizzes++;
+            gameState.totalCorrect += score;
+            gameState.totalPoints += points;
+            
+            // Check for achievements
+            checkAchievements(score, totalTime);
+            
+            // Save game state
+            saveGameState();
+            
+            // Show results
+            showResults(score, points);
+            
+            // Play completion sound
+            playSound('complete');
+        }
+
+        function showResults(score, points) {
+            const totalQuestions = currentQuiz.questions.length;
+            const percentage = Math.round((score / totalQuestions) * 100);
+            
+            // Update results display
+            finalScore.textContent = `${percentage}%`;
+            correctAnswers.textContent = score;
+            document.getElementById('totalQuestions').textContent = totalQuestions;
+            
+            // Format time spent
+            const minutes = Math.floor(totalTime / 60);
+            const seconds = totalTime % 60;
+            timeSpent.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            pointsEarned.textContent = points;
+            
+            // Set message based on score
+            let message = '';
+            let detailedMsg = '';
+            
+            if (percentage === 100) {
+                message = "Perfect! You're a genius! 🌟";
+                detailedMsg = "Wow! You got every single question right! You're officially a quiz master!";
+            } else if (percentage >= 80) {
+                message = "Excellent! You're really smart! 🎯";
+                detailedMsg = `Great job! You answered ${score} out of ${totalQuestions} questions correctly. Keep up the good work!`;
+            } else if (percentage >= 60) {
+                message = "Good job! You're learning! 👍";
+                detailedMsg = `You answered ${score} out of ${totalQuestions} questions correctly. Practice makes perfect!`;
+            } else {
+                message = "Keep practicing! You'll get better! 💪";
+                detailedMsg = `You answered ${score} out of ${totalQuestions} questions correctly. Don't give up - try again!`;
+            }
+            
+            resultMessage.textContent = message;
+            detailedMessage.textContent = detailedMsg;
+            
+            // Show results modal
+            quizInterface.classList.remove('active');
+            resultsModal.classList.add('active');
+            
+            // Add confetti for good scores
+            if (percentage >= 80) {
+                createConfetti(document.querySelector('.results-container'));
+            }
+        }
+
+        function checkAchievements(score, time) {
+            // Check for perfect score
+            if (score === currentQuiz.questions.length) {
+                const perfectAchievement = gameState.achievements.find(a => a.id === 5);
+                if (perfectAchievement && !perfectAchievement.unlocked) {
+                    perfectAchievement.progress = 1;
+                    perfectAchievement.unlocked = true;
+                    showAchievementUnlock(perfectAchievement);
+                }
+            }
+            
+            // Check for speed run
+            if (time < 120) { // Under 2 minutes
+                const speedAchievement = gameState.achievements.find(a => a.id === 4);
+                if (speedAchievement && !speedAchievement.unlocked) {
+                    speedAchievement.progress = 1;
+                    speedAchievement.unlocked = true;
+                    showAchievementUnlock(speedAchievement);
+                }
+            }
+            
+            // Update marathon achievement
+            const marathonAchievement = gameState.achievements.find(a => a.id === 6);
+            if (marathonAchievement) {
+                marathonAchievement.progress = gameState.totalQuizzes;
+                if (marathonAchievement.progress >= marathonAchievement.total && !marathonAchievement.unlocked) {
+                    marathonAchievement.unlocked = true;
+                    showAchievementUnlock(marathonAchievement);
+                }
+            }
+            
+            // Update category-specific achievements
+            if (currentCategory === 'math' && score === currentQuiz.questions.length) {
+                const mathAchievement = gameState.achievements.find(a => a.id === 2);
+                if (mathAchievement && !mathAchievement.unlocked) {
+                    mathAchievement.progress = 100;
+                    mathAchievement.unlocked = true;
+                    showAchievementUnlock(mathAchievement);
+                }
+            }
+            
+            renderAchievements();
+        }
+
+        function showAchievementUnlock(achievement) {
+            // Create achievement notification
+            const notification = document.createElement('div');
+            notification.className = 'achievement-notification';
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: white;
+                padding: 20px;
+                border-radius: var(--radius);
+                box-shadow: var(--shadow-lg);
+                z-index: 3000;
+                display: flex;
+                align-items: center;
+                gap: 15px;
+                transform: translateX(400px);
+                transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+                max-width: 300px;
+            `;
+            
+            notification.innerHTML = `
+                <div style="font-size: 2rem; color: #FFD166;">
+                    <i class="${achievement.icon}"></i>
+                </div>
+                <div>
+                    <h4 style="margin: 0 0 5px 0; color: var(--primary-blue);">Achievement Unlocked!</h4>
+                    <p style="margin: 0; color: var(--text-gray); font-size: 0.9rem;">${achievement.name}</p>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Animate in
+            setTimeout(() => {
+                notification.style.transform = 'translateX(0)';
+            }, 100);
+            
+            // Animate out after 3 seconds
+            setTimeout(() => {
+                notification.style.transform = 'translateX(400px)';
+                setTimeout(() => notification.remove(), 500);
+            }, 3000);
+            
+            // Play achievement sound
+            playSound('complete');
+        }
+
+        // ====== Game State Management ======
+        function saveGameState() {
+            const gameData = {
+                totalQuizzes: gameState.totalQuizzes,
+                totalCorrect: gameState.totalCorrect,
+                totalPoints: gameState.totalPoints,
+                achievements: gameState.achievements
+            };
+            
+            localStorage.setItem('quizzyLandGameState', JSON.stringify(gameData));
+        }
+
+        function loadGameState() {
+            const savedData = localStorage.getItem('quizzyLandGameState');
+            if (savedData) {
+                const gameData = JSON.parse(savedData);
+                gameState = { ...gameState, ...gameData };
+                renderAchievements();
+            }
+        }
+
+        // ====== Event Listeners ======
+        // Mobile menu toggle
+        mobileMenuBtn.addEventListener('click', () => {
+            navLinks.classList.toggle('active');
+            mobileMenuBtn.innerHTML = navLinks.classList.contains('active') 
+                ? '<i class="fas fa-times"></i>' 
+                : '<i class="fas fa-bars"></i>';
+            playSound('click');
+        });
+
+        // Theme toggle
+        themeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('dark-theme');
+            themeToggle.innerHTML = document.body.classList.contains('dark-theme')
+                ? '<i class="fas fa-moon"></i>'
+                : '<i class="fas fa-sun"></i>';
+            playSound('click');
+        });
+
+        // Start quiz button
+        startQuizBtn.addEventListener('click', () => {
+            // Show category selection in a fun way
+            document.querySelector('#categories').scrollIntoView({ behavior: 'smooth' });
+            
+            // Highlight categories
+            document.querySelectorAll('.category-card').forEach((card, i) => {
+                setTimeout(() => {
+                    card.style.transform = 'scale(1.1)';
+                    setTimeout(() => {
+                        card.style.transform = '';
+                    }, 300);
+                }, i * 100);
+            });
+            
+            playSound('click');
+        });
+
+        // Explore button
+        exploreBtn.addEventListener('click', () => {
+            document.querySelector('#categories').scrollIntoView({ behavior: 'smooth' });
+            playSound('click');
+        });
+
+        // Quiz control buttons
+        prevBtn.addEventListener('click', prevQuestion);
+        nextBtn.addEventListener('click', nextQuestion);
+        submitBtn.addEventListener('click', submitQuiz);
+        
+        exitBtn.addEventListener('click', () => {
+            if (confirm("Are you sure you want to exit the quiz? Your progress will be lost.")) {
+                clearInterval(timerInterval);
+                quizInterface.classList.remove('active');
+                document.body.style.overflow = 'auto';
+                playSound('click');
+            }
+        });
+
+        // Results modal buttons
+        playAgainBtn.addEventListener('click', () => {
+            resultsModal.classList.remove('active');
+            startQuiz(currentCategory);
+            playSound('click');
+        });
+
+        goHomeBtn.addEventListener('click', () => {
+            resultsModal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+            document.querySelector('#home').scrollIntoView({ behavior: 'smooth' });
+            playSound('click');
+        });
+
+        // Close results modal when clicking outside
+        resultsModal.addEventListener('click', (e) => {
+            if (e.target === resultsModal) {
+                resultsModal.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            }
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (!quizInterface.classList.contains('active')) return;
+            
+            switch(e.key) {
+                case '1':
+                case '2':
+                case '3':
+                case '4':
+                    const optionIndex = parseInt(e.key) - 1;
+                    if (optionIndex >= 0 && optionIndex < 4) {
+                        selectOption(optionIndex);
+                    }
+                    break;
+                case 'ArrowLeft':
+                    if (currentQuestion > 0) prevQuestion();
+                    break;
+                case 'ArrowRight':
+                case ' ':
+                    if (currentQuestion < currentQuiz.questions.length - 1) {
+                        nextQuestion();
+                    } else {
+                        submitQuiz();
+                    }
+                    break;
+                case 'Enter':
+                    if (currentQuestion === currentQuiz.questions.length - 1) {
+                        submitQuiz();
+                    }
+                    break;
+                case 'Escape':
+                    exitBtn.click();
+                    break;
+            }
+        });
+
+        // Initialize
+        initializePage();
+
+        // Add some interactive elements to the page
+        document.addEventListener('DOMContentLoaded', () => {
+            // Add click effects to all buttons
+            document.querySelectorAll('button, .category-card, .option').forEach(element => {
+                element.addEventListener('mousedown', () => {
+                    element.style.transform = 'scale(0.95)';
+                });
+                
+                element.addEventListener('mouseup', () => {
+                    element.style.transform = '';
+                });
+                
+                element.addEventListener('mouseleave', () => {
+                    element.style.transform = '';
+                });
+            });
+            
+            // Add parallax effect to floating elements on mouse move
+            document.addEventListener('mousemove', (e) => {
+                const x = e.clientX / window.innerWidth;
+                const y = e.clientY / window.innerHeight;
+                
+                document.querySelectorAll('.floating-element').forEach((element, i) => {
+                    const speed = 0.5 + (i * 0.1);
+                    const xMove = (x * speed * 20) - 10;
+                    const yMove = (y * speed * 20) - 10;
+                    
+                    element.style.transform = `translate(${xMove}px, ${yMove}px) rotate(${xMove}deg)`;
+                });
+            });
+        });
+
+    </script>
+</body>
+</html>
